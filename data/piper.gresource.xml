@@ -1,0 +1,89 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.96.3 -->
+<gresources>
+  <gresource prefix="/org/freedesktop/Piper">
+    <file>404.svg</file>
+    <file>enter-keyboard-shortcut.svg</file>
+    <file>led-off.svg</file>
+    <file>svgs/svg-lookup.ini</file>
+    <file preprocess="xml-stripblanks">AboutDialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/AdvancedPage.ui</file>
+    <file preprocess="xml-stripblanks">ui/ButtonDialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/ButtonRow.ui</file>
+    <file preprocess="xml-stripblanks">ui/DeviceRow.ui</file>
+    <file preprocess="xml-stripblanks">ui/ErrorPerspective.ui</file>
+    <file preprocess="xml-stripblanks">ui/MousePerspective.ui</file>
+    <file preprocess="xml-stripblanks">ui/LedDialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/OptionButton.ui</file>
+    <file preprocess="xml-stripblanks">ui/ProfileRow.ui</file>
+    <file preprocess="xml-stripblanks">ui/ResolutionRow.ui</file>
+    <file preprocess="xml-stripblanks">ui/ResolutionsPage.ui</file>
+    <file preprocess="xml-stripblanks">ui/WelcomePerspective.ui</file>
+    <file preprocess="xml-stripblanks">ui/Window.ui</file>
+    <file>svgs/asus-generic-8btn-dpibot.svg</file>
+    <file>svgs/asus-generic-8btn.svg</file>
+    <file>svgs/asus-rog-chakram-x.svg</file>
+    <file>svgs/asus-rog-gladius2-origin-pink.svg</file>
+    <file>svgs/asus-rog-gladius2-origin.svg</file>
+    <file>svgs/asus-rog-harpe-wireless.svg</file>
+    <file>svgs/asus-rog-keris-wireless-aimpoint.svg</file>
+    <file>svgs/asus-rog-keris-wireless.svg</file>
+    <file>svgs/asus-rog-keris.svg</file>
+    <file>svgs/asus-rog-strix-carry.svg</file>
+    <file>svgs/asus-rog-strix-impact2-wireless.svg</file>
+    <file>svgs/asus-rog-strix-impact2.svg</file>
+    <file>svgs/fallback.svg</file>
+    <file>svgs/glorious-model-d.svg</file>
+    <file>svgs/glorious-model-o.svg</file>
+    <file>svgs/logitech-g-pro-keyboard.svg</file>
+    <file>svgs/logitech-g-pro-wireless.svg</file>
+    <file>svgs/logitech-g-pro-x-wireless-superlight.svg</file>
+    <file>svgs/logitech-g-pro.svg</file>
+    <file>svgs/logitech-g102-g203.svg</file>
+    <file>svgs/logitech-g300.svg</file>
+    <file>svgs/logitech-g303-se.svg</file>
+    <file>svgs/logitech-g303.svg</file>
+    <file>svgs/logitech-g402.svg</file>
+    <file>svgs/logitech-g403.svg</file>
+    <file>svgs/logitech-g500.svg</file>
+    <file>svgs/logitech-g500s.svg</file>
+    <file>svgs/logitech-g502-x-plus.svg</file>
+    <file>svgs/logitech-g502-x.svg</file>
+    <file>svgs/logitech-g502.svg</file>
+    <file>svgs/logitech-g513.svg</file>
+    <file>svgs/logitech-g600.svg</file>
+    <file>svgs/logitech-g602.svg</file>
+    <file>svgs/logitech-g603.svg</file>
+    <file>svgs/logitech-g604.svg</file>
+    <file>svgs/logitech-g700.svg</file>
+    <file>svgs/logitech-g703.svg</file>
+    <file>svgs/logitech-g705.svg</file>
+    <file>svgs/logitech-g815.svg</file>
+    <file>svgs/logitech-g9.svg</file>
+    <file>svgs/logitech-g900.svg</file>
+    <file>svgs/logitech-m500s.svg</file>
+    <file>svgs/logitech-m720.svg</file>
+    <file>svgs/logitech-mx-anywhere2.svg</file>
+    <file>svgs/logitech-mx-anywhere2s.svg</file>
+    <file>svgs/logitech-mx-anywhere3.svg</file>
+    <file>svgs/logitech-mx-ergo.svg</file>
+    <file>svgs/logitech-mx-master-2s.svg</file>
+    <file>svgs/logitech-mx-master-3.svg</file>
+    <file>svgs/logitech-mx-master-3s.svg</file>
+    <file>svgs/logitech-mx-master.svg</file>
+    <file>svgs/logitech-mx-vertical.svg</file>
+    <file>svgs/logitech-mx518.svg</file>
+    <file>svgs/marsgaming-mm4.svg</file>
+    <file>svgs/roccat-kone-pure.svg</file>
+    <file>svgs/roccat-kone-xtd.svg</file>
+    <file>svgs/sn-tech-t3.svg</file>
+    <file>svgs/steelseries-kinzu-v2.svg</file>
+    <file>svgs/steelseries-kinzu-v3.svg</file>
+    <file>svgs/steelseries-rival.svg</file>
+    <file>svgs/steelseries-rival310.svg</file>
+    <file>svgs/steelseries-rival600.svg</file>
+    <file>svgs/steelseries-sensei310.svg</file>
+    <file>svgs/steelseries-senseiraw.svg</file>
+    <file>svgs/steelseries-senseiten.svg</file>
+  </gresource>
+</gresources>

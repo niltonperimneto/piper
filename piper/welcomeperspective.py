@@ -7,7 +7,7 @@ from .ratbagd import RatbagdDevice
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GObject, Gtk  # noqa
 
 
@@ -40,7 +40,9 @@ class WelcomePerspective(Gtk.Box):
 
         @param devices The devices to present, as [ratbagd.RatbagdDevice]
         """
-        self.listbox.foreach(Gtk.Widget.destroy)
+        while child := self.listbox.get_first_child():
+             self.listbox.remove(child)
+             
         for device in devices:
             self.add_device(device)
 
@@ -49,17 +51,20 @@ class WelcomePerspective(Gtk.Box):
 
         @param device The device to add, as ratbagd.RatbagdDevice
         """
-        self.listbox.add(DeviceRow(device))
+        self.listbox.append(DeviceRow(device))
 
     def remove_device(self, device: RatbagdDevice) -> None:
         """Remove a device from the list.
 
         @param device The device to remove, as ratbagd.RatbagdDevice
         """
-        for child in self.listbox.get_children():
-            if child._device is device:
-                child.destroy()
+        child = self.listbox.get_first_child()
+        while child:
+            next_child = child.get_next_sibling()
+            if isinstance(child, DeviceRow) and child._device is device:
+                self.listbox.remove(child)
                 break
+            child = next_child
 
     @GObject.Property
     def name(self) -> str:

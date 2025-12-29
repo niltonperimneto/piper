@@ -10,10 +10,10 @@ from lxml import etree
 from piper.svg import get_svg
 from .ratbagd import RatbagdDevice
 
-gi.require_version("Gdk", "3.0")
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
 gi.require_version("Rsvg", "2.0")
-from gi.repository import Gdk, GLib, Gtk, GObject, Rsvg  # noqa
+from gi.repository import Gdk, GLib, Gtk, GObject, Rsvg, Gsk, Graphene  # noqa
 
 """This module contains the MouseMap widget (and its helper class
 _MouseMapChild), which is central to the button and LED configuration stack
@@ -60,12 +60,10 @@ class _MouseMapChild:
         return self._is_left
 
 
-class MouseMap(Gtk.Container):
-    """A Gtk.Container subclass to draw a device SVG with child widgets that
+class MouseMap(Gtk.Widget):
+    """A Gtk.Widget subclass to draw a device SVG with child widgets that
     map to the SVG. The SVG should have objects with identifiers, whose value
-    should also be given to the `add` method. See `do_size_allocate` and
-    https://github.com/libratbag/libratbag/blob/master/data/README.md for more
-    information.
+    should also be given to the `add` method.
     """
 
     __gtype_name__ = "MouseMap"
@@ -90,19 +88,7 @@ class MouseMap(Gtk.Container):
         *args,
         **kwargs,
     ) -> None:
-        """Instantiates a new MouseMap.
-
-        @param layer The SVG layer whose leaders to draw, according to librsvg
-                     so e.g. `#layer1`.
-        @param ratbagd_device The device that should be mapped, as
-                              ratbagd.RatbagdDevice
-        @param spacing The spacing to place between the SVG's leaders and the
-                       widgets, as int
-
-        @raises ValueError when an argument is invalid, or when the given device
-                           has no image registered.
-        @raises GLib.Error when the SVG cannot be loaded.
-        """
+        """Instantiates a new MouseMap."""
         if layer is None:
             raise ValueError("Layer cannot be None")
         if ratbagd_device is None:
@@ -117,8 +103,7 @@ class MouseMap(Gtk.Container):
         except FileNotFoundError as e:
             raise ValueError("Device has no image or its path is invalid") from e
 
-        Gtk.Container.__init__(self, *args, **kwargs)
-        self.set_has_window(False)
+        Gtk.Widget.__init__(self, *args, **kwargs)
 
         self.spacing = spacing
         self._layer = layer
@@ -134,14 +119,7 @@ class MouseMap(Gtk.Container):
             print("Device SVG is incompatible", file=sys.stderr)
 
     def add(self, widget: Gtk.Widget, svg_id: str) -> None:
-        """Adds the given widget to the map, bound to the given SVG element
-        identifier. If the element identifier or its leader is not found in the
-        SVG, the widget is not added.
-
-        @param widget The widget to add, as Gtk.Widget
-        @param svg_id The identifier of the SVG element with which this widget
-                      is to be paired, as str
-        """
+        """Adds the given widget to the map, bound to the given SVG element."""
         svg_leader = f"{svg_id}-leader"
         if (
             widget is None
@@ -154,15 +132,17 @@ class MouseMap(Gtk.Container):
         is_left = self._xpath_has_style(svg_leader[1:], "text-align:end")
         child = _MouseMapChild(widget, is_left, svg_id)
         self._children.append(child)
-        widget.connect("enter-notify-event", self._on_enter, child)
-        widget.connect("leave-notify-event", self._on_leave)
+        
+        # GTK4 Event Controller for Hover
+        controller = Gtk.EventControllerMotion()
+        controller.connect("enter", self._on_enter, child)
+        controller.connect("leave", self._on_leave)
+        widget.add_controller(controller)
+        
         widget.set_parent(self)
 
-    def do_remove(self, widget: Gtk.Widget) -> None:
-        """Removes the given widget from the map.
-
-        @param widget The widget to remove, as Gtk.Widget
-        """
+    def remove(self, widget: Gtk.Widget) -> None:
+        """Removes the given widget from the map."""
         if widget is not None:
             for child in self._children:
                 if child.widget == widget:
@@ -170,148 +150,131 @@ class MouseMap(Gtk.Container):
                     child.widget.unparent()
                     break
 
-    def do_forall(
-        self, include_internals: bool, callback: "Gtk.Callback", *parameters
-    ) -> None:
-        """Invokes the given callback on each child, with the given parameters.
+    def do_measure(
+        self, orientation: Gtk.Orientation, for_size: int
+    ) -> Tuple[int, int, int, int]:
+        """Calculates the widget's size."""
+        if orientation == Gtk.Orientation.VERTICAL:
+            # Height calculation
+            height = self._handle.get_dimensions().height
+            return height, height, -1, -1
+        else:
+            # Width calculation
+            width = self._handle.get_dimensions().width
+            
+            # Helper to get child natural width
+            def get_child_width(child):
+                 min_w, nat_w, _, _ = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)
+                 return nat_w
 
-        @param include_internals Whether to run on internal children as well,
-                                 as boolean. Ignored, as there are no internal
-                                 children.
-        @param callback The callback to call on each child, as Gtk.Callback
-        @param parameters The parameters to pass to the callback, as object or
-                          None.
-        """
-        try:
-            if callback is not None:
-                for child in self._children:
-                    callback(child.widget, *parameters)
-        except AttributeError:
-            # See https://bugzilla.gnome.org/show_bug.cgi?id=722562.
-            pass
+            width_left = [
+                get_child_width(child)
+                for child in self._children
+                if child.is_left
+            ]
+            width_right = [
+                get_child_width(child)
+                for child in self._children
+                if not child.is_left
+            ]
+            
+            w_left = max(width_left, default=0)
+            w_right = max(width_right, default=0)
+            
+            # width is the SVG width here
+            total_width = width + w_left + w_right + self.spacing
+            if w_left > 0:
+                total_width += self.spacing
+                
+            return total_width, total_width, -1, -1
 
-    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
-        """Gets whether the container prefers a height-for-width or a
-        width-for-height layout. We don't want to trade width for height or
-        height for width so we return CONSTANT_SIZE."""
-        return Gtk.SizeRequestMode.CONSTANT_SIZE
+    def _translate_to_origin(self, total_width: int, total_height: int) -> Tuple[int, int]:
+        # Translates the coordinate system such that the SVG and its buttons
+        # will be drawn in the center.
+        
+        # We need the natural size of the content to center it
+        min_w, nat_w, _, _ = self.measure(Gtk.Orientation.HORIZONTAL, -1)
+        min_h, nat_h, _, _ = self.measure(Gtk.Orientation.VERTICAL, -1)
+        
+        # We also need w_left to adjust the x origin (SVG is offset by left widgets)
+        def get_child_width(child):
+             min_w, nat_w, _, _ = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)
+             return nat_w
 
-    def do_get_preferred_height(self) -> Tuple[int, int]:
-        """Calculates the container's initial minimum and natural height. While
-        this call is specific to width-for-height requests (that we requested
-        not to get) we cannot be certain that our wishes are granted and hence
-        we must implement this method as well. We just return the SVG's height
-        plus the border widths.
-        """
-        # TODO: account for children sticking out under or above the SVG, if
-        # they exist. At the moment we cannot reliably do so because the
-        # y-coordinates of the leaders can have any arbitrary value. For now,
-        # we assume that the SVG is high enough to fit all children and do not
-        # worry about setups beyond the default GNOME Adwaita.
-        height = self._handle.props.height + 2 * self.props.border_width
-        return height, height
-
-    def do_get_preferred_width(self) -> Tuple[int, int]:
-        """Calculates the container's initial minimum and natural width. While
-        this call is specific to height-for-width requests (that we requested
-        not to get) we cannot be certain that our wishes are granted and hence
-        we must implement this method as well. We return the sum of the SVG's
-        width, the natural child widths (left and right), spacing and border
-        width.
-        """
-        width = 2 * self.props.border_width
-        width_svg = self._handle.props.width
         width_left = [
-            child.widget.get_preferred_width()[1]
+            get_child_width(child)
             for child in self._children
             if child.is_left
         ]
-        width_right = [
-            child.widget.get_preferred_width()[1]
-            for child in self._children
-            if not child.is_left
-        ]
-        width_left = max(width_left, default=0)
-        width_right = max(width_right, default=0)
-        width += width_left + width_svg + width_right + self.spacing
-        if width_left > 0:
-            width += self.spacing
-        return width, width
+        w_left = max(width_left, default=0)
+        
+        if w_left > 0:
+            w_left += self.spacing
 
-    def do_get_preferred_height_for_width(self, width: int) -> Tuple[int, int]:
-        """Returns this container's minimum and natural height if it would be
-        given the specified width. While this call is specific to
-        height-for-width requests (that we requested not to get) we cannot be
-        certain that our wishes are granted and hence we must implement this
-        method as well. Since we really want to be the same size always, we
-        simply return do_get_preferred_height.
+        x = (total_width - nat_w) / 2 + w_left
+        y = (total_height - nat_h) / 2 + self.props.border_width # border_width? Removed prop. But wait.
+        # If I removed border_width from do_measure, then nat_h doesn't include it. 
+        # But centering formula: (Allocated - Content) / 2.
+        # If props.border_width is 0 (default/margin handled), then + border_width suggests we might want extra padding?
+        # But margin handles outside.
+        # So just (total - nat) / 2.
+        
+        # Verify y calc: (H_alloc - H_content) / 2. This centers content vertically.
+        y = (total_height - nat_h) / 2
+        
+        return round(x), round(y)
 
-        @param width The given width, as int. Ignored.
-        """
-        return self.do_get_preferred_height()
-
-    def do_get_preferred_width_for_height(self, height: int) -> Tuple[int, int]:
-        """Returns this container's minimum and natural width if it would be
-        given the specified height. While this call is specific to
-        width-for-height requests (that we requested not to get) we cannot be
-        certain that our wishes are granted and hence we must implement this
-        method as well. Since we really want to be the same size always, we
-        simply return do_get_preferred_width.
-
-        @param height The given height, as int. Ignored.
-        """
-        return self.do_get_preferred_width()
-
-    def do_size_allocate(self, allocation: Gdk.Rectangle) -> None:
-        """Assigns a size and position to the child widgets. Children may
-        adjust the given allocation in their adjust_size_allocation virtual
-        method implementation.
-
-        @param allocation The position and size allocated to this container, as
-                          Gdk.Rectangle
-        """
-        self.set_allocation(allocation)
-        x, y = self._translate_to_origin()
-        child_allocation = Gdk.Rectangle()
-
+    def do_size_allocate(self, width: int, height: int, baseline: int) -> None:
+        """Assigns a size and position to the child widgets."""
+        x_origin, y_origin = self._translate_to_origin(width, height)
+        
         for child in self._children:
             if not child.widget.get_visible():
                 continue
-            svg_geom = self._get_svg_sub_geometry(child.svg_leader)[1]
-            nat_size = child.widget.get_preferred_size()[1]
+            
+            ok, svg_rel = self._get_svg_sub_geometry(child.svg_leader)
+            if not ok:
+                 continue
+            svg_rect = svg_rel # Gdk.Rectangle
+            
+            min_w, nat_w, _, _ = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)
+            min_h, nat_h, _, _ = child.widget.measure(Gtk.Orientation.VERTICAL, nat_w)
+            
+            child_x = 0
+            child_y = 0
+            
             if child.is_left:
-                child_allocation.x = x + svg_geom.x - self.spacing - nat_size.width
+                child_x = x_origin + svg_rect.x - self.spacing - nat_w
             else:
-                child_allocation.x = x + svg_geom.x + self.spacing
-            child_allocation.y = (
-                y + svg_geom.y + 0.5 * svg_geom.height - 0.5 * nat_size.height
+                child_x = x_origin + svg_rect.x + self.spacing
+            
+            child_y = (
+                y_origin + svg_rect.y + 0.5 * svg_rect.height - 0.5 * nat_h
             )
-            child_allocation.width = nat_size.width
-            child_allocation.height = nat_size.height
-            if not child.widget.get_has_window():
-                child_allocation.x += allocation.x
-                child_allocation.y += allocation.y
-            child.widget.size_allocate(child_allocation)
+            
+            transform = Gsk.Transform().translate(Graphene.Point().init(child_x, child_y))
+            child.widget.allocate(nat_w, nat_h, -1, transform)
 
-    def do_draw(self, cr: cairo.Context) -> None:
-        """Draws the container to the given Cairo context. The top left corner
-        of the widget will be drawn to the currently set origin point of the
-        context. The container needs to propagate the draw signal to its
-        children.
-
-        @param cr The Cairo context to draw into, as cairo.Context
-        """
-        scale_factor = self.get_scale_factor()
-        target = cr.get_target()
-        target.set_device_scale(scale_factor, scale_factor)
-
+    def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
+        """Draws the container."""
+        # Draw the SVG
+        x, y = self._translate_to_origin(self.get_width(), self.get_height())
+        
+        # We need a cairo context to reuse the existing drawing logic
+        # wrapping it in a save/restore block handled by gtk snapshot
+        
+        # Python binding returns cairo.Context directly
+        bounds = Graphene.Rect().init(0, 0, self.get_width(), self.get_height())
+        cr = snapshot.append_cairo(bounds)
+        
         cr.save()
-        x, y = self._translate_to_origin()
         cr.translate(x, y)
         self._draw_device(cr)
         cr.restore()
+        
+        # Propagate snapshot to children
         for child in self._children:
-            self.propagate_draw(child.widget, cr)
+            self.snapshot_child(child.widget, snapshot)
 
     def do_get_property(self, prop: GObject.ParamSpec) -> Any:
         """Gets a property value.
@@ -324,13 +287,13 @@ class MouseMap(Gtk.Container):
         raise AttributeError(f"Unknown property {prop.name}")
 
     def _on_enter(
-        self, widget: Gtk.Widget, event: Gdk.EventCrossing, child: _MouseMapChild
+        self, controller: Gtk.EventControllerMotion, x: float, y: float, child: _MouseMapChild
     ) -> None:
         # Highlights the element in the SVG to which the given widget belongs.
         self._highlight_element = child.svg_id
         self._redraw_svg_element(child.svg_id)
 
-    def _on_leave(self, widget: Gtk.Widget, event: Gdk.EventCrossing) -> None:
+    def _on_leave(self, controller: Gtk.EventControllerMotion) -> None:
         # Restores the device SVG to its original state.
         old_highlight = self._highlight_element
 
@@ -355,6 +318,11 @@ class MouseMap(Gtk.Container):
         query = f'//svg:rect[@id="{svg_id}"][contains(@style, "{style}")]'
         element = self._svg_data.xpath(query, namespaces=namespaces)
         return element is not None and len(element) == 1 and element[0] is not None
+    
+    # helper for size calculation reuse
+    def _calculate_width_data(self):
+         # ... reuse logic if needed, but do_measure handles it
+         pass
 
     def _get_svg_sub_geometry(self, svg_id: str) -> Tuple[bool, Gdk.Rectangle]:
         # Helper method to get an SVG element's x- and y-coordinates, width and
@@ -385,58 +353,75 @@ class MouseMap(Gtk.Container):
         # Helper method to redraw an element of the SVG image. Attempts to
         # redraw only the element (plus an offset), but will fall back to
         # redrawing the complete SVG.
-        x, y = self._translate_to_origin()
+        x, y = self._translate_to_origin(self.get_width(), self.get_height())
         ok, svg_geom = self._get_svg_sub_geometry(svg_id)
         if not ok:
-            svg_width = self._handle.props.width
-            svg_height = self._handle.props.height
-            self.queue_draw_area(x, y, svg_width, svg_height)
+            svg_width = self._handle.get_dimensions().width
+            svg_height = self._handle.get_dimensions().height
+            self.queue_draw() # In GTK4 queue_draw_area is mostly queue_draw unless we use GtkSnapshot clipping
         else:
-            self.queue_draw_area(
-                x + svg_geom.x - 10,
-                y + svg_geom.y - 10,
-                svg_geom.width + 20,
-                svg_geom.height + 20,
-            )
+            # queue_draw() is simplest in GTK4.
+             self.queue_draw()
 
-    def _translate_to_origin(self) -> Tuple[int, int]:
+    def _translate_to_origin(self, total_width: int, total_height: int) -> Tuple[int, int]:
         # Translates the coordinate system such that the SVG and its buttons
-        # will be drawn in the center of the allocated space. The returned x-
-        # and y-coordinates will be the top left corner of the centered SVG.
-        allocation = self.get_allocation()
-        width = self.get_preferred_width()[1]
-        height = self.get_preferred_height()[1]
+        # will be drawn in the center.
+        width_svg = self._handle.get_dimensions().width
+        height_svg = self._handle.get_dimensions().height
+        
+        # Re-calc max left width to center properly
+        def get_child_width(child):
+             min_w, nat_w, _, _ = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)
+             return nat_w
 
         width_left = [
-            child.widget.get_preferred_width()[1]
+            get_child_width(child)
             for child in self._children
             if child.is_left
         ]
-        width_left = max(width_left, default=0)
-        if width_left > 0:
-            width_left += self.spacing
+        w_left = max(width_left, default=0)
+        
+        # logic from original: width includes left widgets + SVG + right widgets
+        # We want to center the whole block (Widgets+SVG) or just center the SVG visual?
+        # Original: x = (allocation.width - width) / 2 + border + width_left
+        # 'width' there was total preferred width.
+        
+        # Let's re-calculate preferred width here or pass it?
+        # Using self.get_preferred_size() inside translate is circular if called from measure/allocate logic potentially?
+        # But here we probably just want to calculate the offsets based on children natural sizes.
+        
+        min_w, nat_w, _, _ = self.measure(Gtk.Orientation.HORIZONTAL, -1)
+        min_h, nat_h, _, _ = self.measure(Gtk.Orientation.VERTICAL, -1)
+        # But calling measure inside allocate/snapshot is fine as it uses cached values usually?
+        # Or we can duplicate the simple logic.
+        
+        if w_left > 0:
+            w_left += self.spacing
 
-        x = (allocation.width - width) / 2 + self.props.border_width + width_left
-        y = (allocation.height - height) / 2 + self.props.border_width
+        x = (total_width - nat_w) / 2 + w_left
+        y = (total_height - nat_h) / 2
         return round(x), round(y)
 
     def _draw_device(self, cr: cairo.Context) -> None:
-        # Draws the SVG into the Cairo context. If there is an element to be
-        # highlighted, it will do as such in a separate surface which will be
-        # used as a mask over the device surface.
+        # Draws the SVG into the Cairo context.
         style_context = self.get_style_context()
-        style_context.save()
-        color = style_context.get_color(Gtk.StateFlags.LINK)
-        style_context.restore()
+        # In GTK4 get_color() is deprecated/removed. Use lookup_color.
+        res, color = style_context.lookup_color("color")
+        if not res:
+            # Fallback if lookup failed, though it shouldn't for "color"
+            color = Gdk.RGBA(0, 0, 0, 1)
+        
         cr.set_source_rgba(color.red, color.green, color.blue, 0.5)
 
         self._handle.render_cairo_sub(cr, id="#Device")
         if self._highlight_element is not None:
             svg_surface = cr.get_target()
+            # svg_surface.create_similar might depend on context
+            dimensions = self._handle.get_dimensions()
             highlight_surface = svg_surface.create_similar(
                 cairo.CONTENT_COLOR_ALPHA,
-                self._handle.props.width,
-                self._handle.props.height,
+                dimensions.width,
+                dimensions.height,
             )
             highlight_context = cairo.Context(highlight_surface)
             self._handle.render_cairo_sub(highlight_context, self._highlight_element)

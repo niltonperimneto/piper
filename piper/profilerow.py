@@ -9,7 +9,7 @@ from piper.ratbagd import RatbagdProfile
 
 from .util.gobject import connect_signal_with_weak_ref
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GObject, Gtk  # noqa
 
 
@@ -34,7 +34,7 @@ class ProfileRow(Gtk.ListBoxRow):
             name = f"Profile {profile.index}"
 
         self.title.set_text(name)
-        self.show_all()
+        self
         self.set_visible(not profile.disabled)
 
     def _on_profile_notify_disabled(

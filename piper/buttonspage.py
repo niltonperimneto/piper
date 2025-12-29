@@ -16,7 +16,7 @@ from .util.gobject import connect_signal_with_weak_ref
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GObject  # noqa
 
 
@@ -38,8 +38,16 @@ class ButtonsPage(Gtk.Box):
         self._device = ratbagd_device
         self._profile = profile
 
-        self._mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
-        self.pack_start(self._mousemap, True, True, 0)
+        self._mousemap = MouseMap("#Buttons", self._device, spacing=20)
+        self._mousemap.set_margin_top(20)
+        self._mousemap.set_margin_bottom(20)
+        self._mousemap.set_margin_start(20)
+        self._mousemap.set_margin_end(20)
+        
+        self._mousemap.set_hexpand(True)
+        self._mousemap.set_vexpand(True)
+        self.append(self._mousemap)
+        
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
         for ratbagd_button in profile.buttons:
@@ -85,8 +93,6 @@ class ButtonsPage(Gtk.Box):
             self._mousemap.add(button, f"#button{ratbagd_button.index}")
             self._sizegroup.add_widget(button)
 
-        self.show_all()
-
     def _on_button_mapping_changed(
         self,
         ratbagd_button: RatbagdButton,
@@ -130,7 +136,7 @@ class ButtonsPage(Gtk.Box):
             device_type,
             title=_("Configure button {}").format(ratbagd_button.index),
             use_header_bar=True,
-            transient_for=self.get_toplevel(),
+            transient_for=self.get_root(),
         )
         dialog.connect("response", self._on_dialog_response, ratbagd_button)
         dialog.present()

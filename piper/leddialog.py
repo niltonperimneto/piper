@@ -6,7 +6,7 @@ from .ratbagd import RatbagdLed
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GObject, Gtk  # noqa
 
 
@@ -56,10 +56,12 @@ class LedDialog(Gtk.Dialog):
         self.adjustment_brightness.set_value(self._led.brightness)
         self.adjustment_effect_duration.set_value(self._led.effect_duration)
 
+        # GTK4 style: use add_provider_for_display and css class
+        self.led_off_image.add_css_class("led-off-image")
         sp = Gtk.CssProvider()
-        sp.load_from_data(b"* { background: #565854}")
-        Gtk.StyleContext.add_provider(
-            self.led_off_image.get_style_context(),
+        sp.load_from_data(b".led-off-image { background: #565854}")
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
             sp,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )

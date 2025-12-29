@@ -8,7 +8,7 @@ from .mousemap import MouseMap
 from .ratbagd import RatbagdDevice, RatbagdProfile
 from .util.gobject import connect_signal_with_weak_ref
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GObject, Gtk  # noqa: E402
 
 
@@ -22,11 +22,11 @@ class AdvancedPage(Gtk.Box):
 
     angle_snapping: Gtk.Switch = Gtk.Template.Child()  # type: ignore
     debounce: Gtk.ComboBox = Gtk.Template.Child()  # type: ignore
-    rate_1000: Gtk.RadioButton = Gtk.Template.Child()  # type: ignore
-    rate_125: Gtk.RadioButton = Gtk.Template.Child()  # type: ignore
-    rate_250: Gtk.RadioButton = Gtk.Template.Child()  # type: ignore
-    rate_500: Gtk.RadioButton = Gtk.Template.Child()  # type: ignore
-    rate_button_box: Gtk.ButtonBox = Gtk.Template.Child()  # type: ignore
+    rate_1000: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
+    rate_125: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
+    rate_250: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
+    rate_500: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
+    rate_button_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self, device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
@@ -89,8 +89,15 @@ class AdvancedPage(Gtk.Box):
 
         profile = self._profile
 
-        self._mousemap = MouseMap("#Buttons", device, spacing=20, border_width=20)
-        self.pack_start(self._mousemap, True, True, 0)
+        self._mousemap = MouseMap("#Buttons", device)
+        self._mousemap.set_margin_top(20)
+        self._mousemap.set_margin_bottom(20)
+        self._mousemap.set_margin_start(20)
+        self._mousemap.set_margin_end(20)
+        
+        self.append(self._mousemap)
+        self._mousemap.set_hexpand(True)
+        self._mousemap.set_vexpand(True)
 
         self._angle_snapping_switch_handler = self.angle_snapping.connect(
             "state-set", self._on_angle_snapping_switch_state_set
@@ -106,7 +113,7 @@ class AdvancedPage(Gtk.Box):
         )
         self._update_widget_angle_snapping()
 
-        self.show_all()
+        self
 
     def _on_profile_debounce_time_changed(
         self, profile: RatbagdProfile, pspec: Optional[GObject.ParamSpec]
@@ -145,7 +152,7 @@ class AdvancedPage(Gtk.Box):
         with self.angle_snapping.handler_block(self._angle_snapping_switch_handler):
             self.angle_snapping.set_active(self._profile.angle_snapping == 1)
 
-    def _on_report_rate_toggled(self, button: Gtk.RadioButton, rate: int) -> None:
+    def _on_report_rate_toggled(self, button: Gtk.ToggleButton, rate: int) -> None:
         if not button.get_active():
             return
         profile = self._profile

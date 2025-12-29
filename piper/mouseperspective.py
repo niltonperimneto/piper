@@ -13,7 +13,7 @@ from .util.gobject import connect_signal_with_weak_ref
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, GObject, Gtk  # noqa
 
 
@@ -86,7 +86,9 @@ class MousePerspective(Gtk.Overlay):
 
         self.button_profile.set_visible(len(device.profiles) > 1)
 
-        self.listbox_profiles.foreach(Gtk.Widget.destroy)
+        while child := self.listbox_profiles.get_first_child():
+             self.listbox_profiles.remove(child)
+
         for profile in device.profiles:
             connect_signal_with_weak_ref(
                 self, profile, "notify::disabled", self._on_profile_notify_disabled
@@ -102,11 +104,13 @@ class MousePerspective(Gtk.Overlay):
         self._select_profile_row(active_profile)
 
     def _select_profile_row(self, profile: RatbagdProfile) -> None:
-        for row in self.listbox_profiles.get_children():
-            if row.profile is profile:
+        row = self.listbox_profiles.get_first_child()
+        while row:
+            if hasattr(row, 'profile') and row.profile is profile:
                 self.listbox_profiles.select_row(row)
                 self.label_profile.set_label(row.name)
                 break
+            row = row.get_next_sibling()
 
     def _set_profile(self, profile: RatbagdProfile) -> None:
         assert self._device is not None
@@ -115,7 +119,9 @@ class MousePerspective(Gtk.Overlay):
 
         self._profile = profile
 
-        self.stack.foreach(Gtk.Widget.destroy)
+        while child := self.stack.get_first_child():
+            self.stack.remove(child)
+
         if profile.resolutions:
             self.stack.add_titled(
                 ResolutionsPage(self._device, profile), "resolutions", _("Resolutions")
@@ -202,13 +208,12 @@ class MousePerspective(Gtk.Overlay):
 
         device_dirty = any(p.dirty for p in self._device.profiles)
 
-        style_context = self.button_commit.get_style_context()
         if device_dirty:
-            style_context.add_class("suggested-action")
+            self.button_commit.add_css_class("suggested-action")
             self.button_commit.set_sensitive(True)
         else:
             # There is no way to make a single profile non-dirty, so this works
             # for now. Ideally, this should however check if there are any other
             # profiles on the device that are dirty.
-            style_context.remove_class("suggested-action")
+            self.button_commit.remove_css_class("suggested-action")
             self.button_commit.set_sensitive(False)

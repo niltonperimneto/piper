@@ -11,7 +11,7 @@ from .util.gobject import connect_signal_with_weak_ref
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GObject  # noqa
 
 
@@ -33,8 +33,15 @@ class LedsPage(Gtk.Box):
 
         self._profile = profile
 
-        self._mousemap = MouseMap("#Leds", self._device, spacing=20, border_width=20)
-        self.pack_start(self._mousemap, True, True, 0)
+        self._mousemap = MouseMap("#Leds", self._device, spacing=20)
+        self._mousemap.set_margin_top(20)
+        self._mousemap.set_margin_bottom(20)
+        self._mousemap.set_margin_start(20)
+        self._mousemap.set_margin_end(20)
+        self._mousemap.set_hexpand(True)
+        self._mousemap.set_vexpand(True)
+        self.append(self._mousemap)
+        
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
         for led in profile.leds:
@@ -49,8 +56,6 @@ class LedsPage(Gtk.Box):
             self._mousemap.add(button, f"#led{led.index}")
             self._sizegroup.add_widget(button)
 
-        self.show_all()
-
     def _on_led_mode_changed(
         self, led: RatbagdLed, pspec: Optional[GObject.ParamSpec], button: OptionButton
     ) -> None:
@@ -60,7 +65,9 @@ class LedsPage(Gtk.Box):
     def _on_button_clicked(self, button: OptionButton, led: RatbagdLed) -> None:
         # Presents the LedDialog to configure the LED corresponding to the
         # clicked button.
-        dialog = LedDialog(led, transient_for=self.get_toplevel())
+        # get_root() returns the GtkRoot (Window usually)
+        root = self.get_root()
+        dialog = LedDialog(led, transient_for=root)
         dialog.connect("response", self._on_dialog_response, led)
         dialog.present()
 

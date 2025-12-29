@@ -7,7 +7,7 @@ import gi
 from .ratbagd import RatbagdResolution
 from .util.gobject import connect_signal_with_weak_ref
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GObject, Gdk, Gtk  # noqa
 
 
@@ -95,12 +95,26 @@ class ResolutionRow(Gtk.ListBoxRow):
         res_num_chars = len(str(maxres))
 
         # Set the max width and length for the DPI text boxes, based on the max res value.
+        # ... (previous init code)
         self.dpi_entry.set_width_chars(res_num_chars)
         self.dpi_entry.set_max_length(res_num_chars)
 
         with self.scale.handler_block(self._scale_handler):
             self.scale.props.adjustment.configure(res, minres, maxres, 50, 50, 0)
             self.scale.set_value(res)
+            
+        # GTK4 Scroll Controller to block scroll on scale
+        scroll_controller = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
+        scroll_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        scroll_controller.connect("scroll", self._on_scroll)
+        self.scale.add_controller(scroll_controller)
+        
+        # GTK4 Focus Controller for DPI entry
+        focus_controller = Gtk.EventControllerFocus()
+        focus_controller.connect("enter", self._on_dpi_entry_focus_enter)
+        focus_controller.connect("leave", self._on_dpi_entry_focus_leave)
+        self.dpi_entry.add_controller(focus_controller)
+
         if resolution.is_disabled:
             with self.disable_button.handler_block(self._disabled_button_handler):
                 self.disable_button.set_active(True)
@@ -145,11 +159,9 @@ class ResolutionRow(Gtk.ListBoxRow):
         # The set active button has been clicked, update RatbagdResolution.
         self._resolution.set_active()
 
-    @Gtk.Template.Callback("_on_scroll_event")
-    def _on_scroll_event(self, widget: Gtk.Widget, _event: Gdk.EventScroll) -> bool:
+    def _on_scroll(self, controller: Gtk.EventControllerScroll, dx: float, dy: float) -> bool:
         # Prevent a scroll in the list to get caught by the scale.
-        GObject.signal_stop_emission_by_name(widget, "scroll-event")
-        return False
+        return True
 
     def _on_scale_value_changed(self, scale: Gtk.Scale) -> None:
         # The scale has been moved, update RatbagdResolution's resolution.
@@ -218,15 +230,13 @@ class ResolutionRow(Gtk.ListBoxRow):
             # If the input is not a valid integer, reset to the current value.
             entry.set_text(str(self._resolution.resolution[0]))
 
-    @Gtk.Template.Callback("_on_dpi_entry_focus_in")
-    def _on_dpi_entry_focus_in(self, _entry: Gtk.Entry, _event_focus: Gdk.EventFocus):
+    def _on_dpi_entry_focus_enter(self, controller: Gtk.EventControllerFocus):
         if not self.revealer.get_reveal_child():
-            self.resolutions_page.on_row_activated(None, self)
+             self.resolutions_page.on_row_activated(None, self)
 
-    @Gtk.Template.Callback("_on_dpi_entry_focus_out")
-    def _on_dpi_entry_focus_out(self, entry: Gtk.Entry, _event_focus: Gdk.EventFocus):
+    def _on_dpi_entry_focus_leave(self, controller: Gtk.EventControllerFocus):
         # Apply the DPI value on focus out
-        self._on_dpi_entry_activate(entry)
+        self._on_dpi_entry_activate(self.dpi_entry)
 
     def _on_profile_resolution_changed(
         self, resolution: RatbagdResolution, _pspec: GObject.ParamSpec

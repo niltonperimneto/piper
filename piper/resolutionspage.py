@@ -9,7 +9,7 @@ from .resolutionrow import ResolutionRow
 
 import gi
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa
 
 
@@ -46,10 +46,22 @@ class ResolutionsPage(Gtk.Box):
         self._last_activated_row: Optional[ResolutionRow] = None
         self._profile = profile
 
-        mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
-        self.pack_start(mousemap, True, True, 0)
-        # Place the MouseMap on the left
-        self.reorder_child(mousemap, 0)
+        mousemap = MouseMap("#Buttons", self._device, spacing=20)
+        # MouseMap doesn't inherit padding/border_width via kwargs in Widget init easy?
+        # MouseMap properties: border-width isn't standard GtkWidget property? Widget has margin. MouseMap has custom spacing but border_width in GT3 Container was standard.
+        # We need to set margins/spacing on widget.
+        mousemap.set_margin_top(20)
+        mousemap.set_margin_bottom(20)
+        mousemap.set_margin_start(20)
+        mousemap.set_margin_end(20)
+        
+        mousemap.set_hexpand(True)
+        mousemap.set_vexpand(True)
+        self.append(mousemap)
+        
+        # Place the MouseMap on the left (first)
+        self.reorder_child_after(mousemap, None)
+        
         for button in profile.buttons:
             if (
                 button.action_type == RatbagdButton.ActionType.SPECIAL
@@ -59,9 +71,10 @@ class ResolutionsPage(Gtk.Box):
                     label=_(RatbagdButton.SPECIAL_DESCRIPTION[button.special])
                 )
                 mousemap.add(label, f"#button{button.index}")
-        mousemap.show_all()
+        
+        while child := self.listbox.get_first_child():
+             self.listbox.remove(child)
 
-        self.listbox.foreach(Gtk.Widget.destroy)
         for resolution in profile.resolutions:
             row = ResolutionRow(resolution, self)
             self.listbox.insert(row, resolution.index)
