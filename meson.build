@@ -1,9 +1,9 @@
 project('piper',
     version: '0.8',
     license: 'GPL-2.0-or-later',
-    meson_version: '>= 0.51.0')
+    meson_version: '>= 1.10.0')
 # The tag date of the project_version(), update when the version bumps.
-version_date='2024-09-24'
+version_date='2025-12-08'
 
 # The DBus API version of ratbagd that we are compatible with. Anything
 # higher or lower will not be compatible so make sure you bumpt that to the
@@ -52,7 +52,7 @@ if enable_runtime_dependency_checks
         'gi',
     ]
 
-    dependency('pygobject-3.0', required: true)
+    dependency('pygobject-3.0', version: '>= 3.48.0', required: true)
 else
     # external python modules that are required for building piper
     python_modules = ['lxml']
@@ -60,7 +60,7 @@ endif
 
 # Gtk version required
 gtk_major_version = 4
-gtk_minor_version = 0
+gtk_minor_version = 21
 
 prefix = get_option('prefix')
 datadir = join_paths(prefix, get_option('datadir'))

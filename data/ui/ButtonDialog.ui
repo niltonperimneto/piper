@@ -1,7 +1,7 @@
 <interface>
   <!-- interface-name ButtonDialog.ui -->
-  <requires lib="gtk" version="4.0"/>
-  <requires lib="libadwaita" version="1.0"/>
+  <requires lib="gtk" version="4.21"/>
+  <requires lib="libadwaita" version="1.8"/>
   <template class="ButtonDialog" parent="AdwWindow">
     <property name="height-request">400</property>
     <property name="modal">1</property>

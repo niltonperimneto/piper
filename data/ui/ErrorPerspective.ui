@@ -2,50 +2,46 @@
 <!-- Created with Cambalache 0.96.3 -->
 <interface>
   <!-- interface-name ErrorPerspective.ui -->
-  <requires lib="gtk" version="4.0"/>
-  <requires lib="libadwaita" version="1.0"/>
+  <requires lib="gtk" version="4.21"/>
+  <requires lib="libadwaita" version="1.8"/>
   <template class="ErrorPerspective" parent="GtkBox">
     <child>
       <object class="AdwToolbarView">
         <property name="hexpand">True</property>
         <property name="vexpand">True</property>
         <property name="content">
-          <object class="GtkBox">
-            <property name="halign">center</property>
-            <property name="margin-bottom">20</property>
-            <property name="margin-end">20</property>
-            <property name="margin-start">20</property>
-            <property name="margin-top">20</property>
-            <property name="orientation">vertical</property>
-            <property name="spacing">12</property>
-            <property name="valign">center</property>
-            <child>
-              <object class="GtkImage">
-                <property name="resource">/org/freedesktop/Piper/404.svg</property>
-                <property name="tooltip-text" translatable="yes">Here, rodent, rodent, rodent…</property>
+          <object class="AdwStatusPage">
+            <property name="icon-name">dialog-error-symbolic</property>
+            <property name="title" translatable="yes">Something Went Wrong</property>
+            <!-- Description/Child will be set dynamically or via properties -->
+            <property name="child">
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="halign">center</property>
+                <property name="spacing">12</property>
+                <child>
+                   <object class="GtkLabel" id="label_error">
+                    <property name="label">Error message</property>
+                     <attributes>
+                      <attribute name="scale" value="1.5"/>
+                      <attribute name="weight" value="bold"/>
+                    </attributes>
+                     <style>
+                      <class name="title-2"/>
+                    </style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="label_detail">
+                    <property name="label">Error detail message</property>
+                    <property name="wrap">1</property>
+                    <style>
+                      <class name="dim-label"/>
+                    </style>
+                  </object>
+                </child>
               </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="label_error">
-                <property name="label">Error message</property>
-                <attributes>
-                  <attribute name="scale" value="2"/>
-                  <attribute name="weight" value="bold"/>
-                </attributes>
-                <style>
-                  <class name="dim-label"/>
-                </style>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="label_detail">
-                <property name="label">Error detail message</property>
-                <property name="wrap">1</property>
-                <style>
-                  <class name="dim-label"/>
-                </style>
-              </object>
-            </child>
+            </property>
           </object>
         </property>
         <child type="top">

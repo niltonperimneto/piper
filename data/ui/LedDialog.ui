@@ -1,7 +1,7 @@
 <interface>
   <!-- interface-name LedDialog.ui -->
-  <requires lib="gtk" version="4.0"/>
-  <requires lib="libadwaita" version="1.0"/>
+  <requires lib="gtk" version="4.21"/>
+  <requires lib="libadwaita" version="1.8"/>
   <object class="GtkAdjustment" id="adjustment_brightness">
     <property name="page-increment">10</property>
     <property name="step-increment">1</property>
@@ -115,7 +115,7 @@
                             <child>
                               <object class="GtkLabel">
                                 <property name="halign">start</property>
-                                <property name="label" translatable="yes">Effect duration</property>
+                                <property name="label" translatable="yes">Effect Duration</property>
                                 <attributes>
                                   <attribute name="weight" value="bold"/>
                                 </attributes>
@@ -218,7 +218,7 @@
                             <child>
                               <object class="GtkLabel">
                                 <property name="halign">start</property>
-                                <property name="label" translatable="yes">Effect duration</property>
+                                <property name="label" translatable="yes">Effect Duration</property>
                                 <attributes>
                                   <attribute name="weight" value="bold"/>
                                 </attributes>

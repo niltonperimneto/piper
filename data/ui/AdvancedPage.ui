@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-  <requires lib="libadwaita" version="1.0"/>
+  <requires lib="gtk" version="4.21"/>
+  <requires lib="libadwaita" version="1.8"/>
   <template class="AdvancedPage" parent="GtkBox">
     <property name="orientation">horizontal</property>
 
@@ -20,13 +20,13 @@
 
             <child>
               <object class="AdwComboRow" id="debounce">
-                <property name="title" translatable="yes">Debounce time</property>
+                <property name="title" translatable="yes">Debounce Time</property>
               </object>
             </child>
 
             <child>
               <object class="AdwSwitchRow" id="angle_snapping">
-                <property name="title" translatable="yes">Angle snapping</property>
+                <property name="title" translatable="yes">Angle Snapping</property>
               </object>
             </child>
 

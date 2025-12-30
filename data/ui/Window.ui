@@ -3,8 +3,8 @@
 <interface>
   <!-- interface-name Window.ui -->
   <requires lib="gio" version="2.0"/>
-  <requires lib="gtk" version="4.0"/>
-  <requires lib="libadwaita" version="1.7"/>
+  <requires lib="gtk" version="4.21"/>
+  <requires lib="libadwaita" version="1.8"/>
   <menu id="primary_menu">
     <section>
       <item>
@@ -30,8 +30,6 @@
         </property>
       </object>
     </property>
-    <property name="height-request">650</property>
     <property name="show-menubar">True</property>
-    <property name="width-request">1100</property>
   </template>
 </interface>

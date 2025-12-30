@@ -2,7 +2,7 @@
 <!-- Created with Cambalache 0.96.3 -->
 <interface>
   <!-- interface-name DeviceRow.ui -->
-  <requires lib="gtk" version="4.0"/>
+  <requires lib="gtk" version="4.21"/>
   <template class="DeviceRow" parent="GtkListBoxRow">
     <property name="child">
       <object class="GtkBox">
