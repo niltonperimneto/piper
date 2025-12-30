@@ -8,7 +8,7 @@ from .ratbagd import RatbagdResolution
 from .util.gobject import connect_signal_with_weak_ref
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GObject, Gdk, Gtk  # noqa
+from gi.repository import GObject, Gdk, Gtk, GLib  # noqa
 
 
 class _DPIEntry(Gtk.Entry, Gtk.Editable):
@@ -48,7 +48,7 @@ class ResolutionRow(Gtk.ListBoxRow):
 
     active_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
     active_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
-    disable_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    delete_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
     dpi_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
     dpi_entry: _DPIEntry = Gtk.Template.Child()  # type: ignore
     revealer: Gtk.Revealer = Gtk.Template.Child()  # type: ignore
@@ -68,10 +68,7 @@ class ResolutionRow(Gtk.ListBoxRow):
         self._scale_handler = self.scale.connect(
             "value-changed", self._on_scale_value_changed
         )
-        self._disabled_button_handler = self.disable_button.connect(
-            "toggled", self._on_disable_button_toggled
-        )
-
+        
         self._active_handler = connect_signal_with_weak_ref(
             self, resolution, "notify::is-active", self._on_status_changed
         )
@@ -95,7 +92,6 @@ class ResolutionRow(Gtk.ListBoxRow):
         res_num_chars = len(str(maxres))
 
         # Set the max width and length for the DPI text boxes, based on the max res value.
-        # ... (previous init code)
         self.dpi_entry.set_width_chars(res_num_chars)
         self.dpi_entry.set_max_length(res_num_chars)
 
@@ -115,10 +111,69 @@ class ResolutionRow(Gtk.ListBoxRow):
         focus_controller.connect("leave", self._on_dpi_entry_focus_leave)
         self.dpi_entry.add_controller(focus_controller)
 
-        if resolution.is_disabled:
-            with self.disable_button.handler_block(self._disabled_button_handler):
-                self.disable_button.set_active(True)
+        # Initial Status Update
         self._on_status_changed(resolution, _pspec=None)
+
+        # Drag and Drop
+        self.drag_source = Gtk.DragSource.new()
+        self.drag_source.set_actions(Gdk.DragAction.MOVE)
+        self.drag_source.connect("prepare", self._on_drag_prepare)
+        self.drag_source.connect("drag-begin", self._on_drag_begin)
+        self.drag_source.connect("drag-end", self._on_drag_end)
+        self.add_controller(self.drag_source)
+
+        self.drop_target = Gtk.DropTarget.new(GObject.TYPE_INT, Gdk.DragAction.MOVE)
+        self.drop_target.connect("drop", self._on_drop)
+        self.drop_target.connect("enter", self._on_drag_enter)
+        self.drop_target.connect("leave", self._on_drag_leave)
+        self.add_controller(self.drop_target)
+        
+        # CSS for drag hover
+        provider = Gtk.CssProvider()
+        css = """
+        .drag-hover {
+            background-color: alpha(@theme_selected_bg_color, 0.3);
+            border-radius: 6px;
+            transition: background-color 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+        """
+        provider.load_from_data(css.encode())
+        Gtk.StyleContext.add_provider_for_display(
+             Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
+
+    def _on_drag_prepare(self, source: Gtk.DragSource, x: float, y: float) -> Optional[Gdk.ContentProvider]:
+        paintable = Gtk.WidgetPaintable.new(self)
+        # Center the icon on the cursor to avoid coordinate issues
+        source.set_icon(paintable, self.get_width() // 2, self.get_height() // 2)
+        
+        value = GLib.Variant("i", self._resolution.index) 
+        # Using index as the data
+        return Gdk.ContentProvider.new_for_value(self._resolution.index)
+
+    def _on_drag_begin(self, source: Gtk.DragSource, drag: Gdk.Drag) -> None:
+        self.set_opacity(0.0)
+
+    def _on_drag_end(self, source: Gtk.DragSource, drag: Gdk.Drag, delete_data: bool) -> None:
+        self.set_opacity(1.0)
+        
+    def _on_drag_enter(self, target: Gtk.DropTarget, x: float, y: float) -> Gdk.DragAction:
+        self.add_css_class("drag-hover")
+        return Gdk.DragAction.MOVE
+
+    def _on_drag_leave(self, target: Gtk.DropTarget) -> None:
+        self.remove_css_class("drag-hover")
+
+    def _on_drop(self, target: Gtk.DropTarget, value: any, x: float, y: float) -> bool:
+        self.remove_css_class("drag-hover")
+        source_index = value
+        target_index = self._resolution.index
+        
+        if source_index == target_index:
+             return False
+             
+        self.resolutions_page.swap_resolutions(source_index, target_index)
+        return True
 
     @Gtk.Template.Callback("_on_change_value")
     def _on_change_value(
@@ -147,12 +202,13 @@ class ResolutionRow(Gtk.ListBoxRow):
 
         return True
 
-    def _on_disable_button_toggled(self, togglebutton: Gtk.Button) -> None:
-        # The disable button has been toggled, update RatbagdResolution.
-        self._resolution.set_disabled(togglebutton.get_active())
+    @Gtk.Template.Callback("_on_delete_button_clicked")
+    def _on_delete_button_clicked(self, button: Gtk.Button) -> None:
+        # The delete button has been clicked, disable resolution.
+        self._resolution.set_disabled(True)
 
-        # Update UI
-        self._on_status_changed(self._resolution, _pspec=None)
+        # Update UI - ResolutionsPage handles removing the row
+
 
     @Gtk.Template.Callback("_on_active_button_clicked")
     def _on_active_button_clicked(self, _togglebutton: Gtk.Button) -> None:
@@ -176,24 +232,23 @@ class ResolutionRow(Gtk.ListBoxRow):
         if resolution.is_active:
             self.active_label.set_visible(True)
             self.active_button.set_sensitive(False)
-            self.disable_button.set_sensitive(False)
+            self.delete_button.set_sensitive(False)
         else:
             self.active_label.set_visible(False)
             self.active_button.set_sensitive(True)
             if self.CAP_DISABLE:
-                with self.disable_button.handler_block(self._disabled_button_handler):
-                    self.disable_button.set_sensitive(not resolution.is_default)
-                    if resolution.is_disabled:
-                        self.disable_button.set_active(True)
-                        self.active_button.set_sensitive(False)
-                        self.dpi_label.set_sensitive(False)
-                        self.dpi_entry.set_sensitive(False)
-                        self.scale.set_sensitive(False)
-                    else:
-                        self.disable_button.set_active(False)
-                        self.dpi_label.set_sensitive(True)
-                        self.dpi_entry.set_sensitive(True)
-                        self.scale.set_sensitive(True)
+                self.delete_button.set_sensitive(not resolution.is_default and not resolution.is_disabled)
+                if resolution.is_disabled:
+                    # Logic is handled by ResolutionsPage removing the row, 
+                    # but if it stays for some reason, ensure it looks disabled.
+                    self.active_button.set_sensitive(False)
+                    self.dpi_label.set_sensitive(False)
+                    self.dpi_entry.set_sensitive(False)
+                    self.scale.set_sensitive(False)
+                else:
+                    self.dpi_label.set_sensitive(True)
+                    self.dpi_entry.set_sensitive(True)
+                    self.scale.set_sensitive(True)
 
     def toggle_revealer(self) -> None:
         # Toggles the revealer to show or hide the configuration widgets.

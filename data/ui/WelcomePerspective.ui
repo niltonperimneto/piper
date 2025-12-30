@@ -3,81 +3,53 @@
 <interface>
   <!-- interface-name WelcomePerspective.ui -->
   <requires lib="gtk" version="4.0"/>
+  <requires lib="libadwaita" version="1.0"/>
   <template class="WelcomePerspective" parent="GtkBox">
-    <property name="margin-bottom">20</property>
-    <property name="margin-end">20</property>
-    <property name="margin-start">20</property>
-    <property name="margin-top">20</property>
-    <property name="orientation">vertical</property>
     <child>
-      <object class="GtkBox">
-        <property name="orientation">vertical</property>
-        <property name="spacing">12</property>
-        <child>
-          <object class="GtkLabel">
-            <property name="justify">center</property>
-            <property name="label" translatable="yes">Welcome</property>
-            <attributes>
-              <attribute name="weight" value="medium"/>
-              <attribute name="size" value="50000"/>
-            </attributes>
-          </object>
-        </child>
-        <child>
-          <object class="GtkLabel">
-            <property name="justify">center</property>
-            <property name="label" translatable="yes" context="A subtitle under the &quot;Welcome&quot; title.">Select a device to configure it</property>
-            <style>
-              <class name="dim-label"/>
-            </style>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkScrolledWindow">
-        <property name="child">
-          <object class="GtkViewport">
+      <object class="AdwToolbarView">
+        <property name="hexpand">True</property>
+        <property name="vexpand">True</property>
+        <property name="content">
+          <object class="AdwStatusPage">
+            <property name="icon-name">input-mouse-symbolic</property>
+            <property name="title" translatable="yes">Welcome</property>
+            <property name="description" translatable="yes">Select a device to configure it</property>
             <property name="child">
               <object class="GtkBox">
-                <property name="halign">center</property>
-                <property name="margin-bottom">32</property>
-                <property name="margin-top">32</property>
                 <property name="orientation">vertical</property>
-                <property name="width-request">600</property>
+                <property name="halign">center</property>
+                <property name="margin-top">24</property> <!-- Add some spacing below description -->
+                <property name="width-request">400</property> <!-- Constrain width for better look -->
                 <child>
                   <object class="GtkListBox" id="listbox">
-                    <style>
-                      <class name="boxed-list"/>
-                    </style>
                     <property name="selection-mode">none</property>
                     <property name="tooltip-text" translatable="yes" context="A tooltip over the list of devices.">Select a device to configure it</property>
                     <signal name="row-activated" handler="_on_device_row_activated"/>
+                    <style>
+                      <class name="boxed-list"/>
+                    </style>
                   </object>
                 </child>
               </object>
             </property>
           </object>
         </property>
-        <property name="focusable">1</property>
-        <property name="halign">center</property>
-        <property name="propagate-natural-height">1</property>
-        <property name="propagate-natural-width">1</property>
+        <child type="top">
+          <object class="AdwHeaderBar" id="_titlebar">
+            <property name="title-widget">
+              <object class="AdwWindowTitle">
+                <property name="title" translatable="yes">Select a Device</property>
+              </object>
+            </property>
+            <child type="end">
+              <object class="GtkMenuButton" id="button_menu">
+                <property name="icon-name">open-menu-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Main Menu</property>
+              </object>
+            </child>
+          </object>
+        </child>
       </object>
     </child>
   </template>
-  <object class="GtkHeaderBar" id="_titlebar">
-    <property name="title-widget">
-      <object class="GtkLabel">
-        <property name="label" translatable="yes">Select a Device</property>
-        <property name="single-line-mode">1</property>
-        <style>
-          <class name="title"/>
-        </style>
-      </object>
-    </property>
-    <style>
-      <class name="titlebar"/>
-    </style>
-  </object>
 </interface>

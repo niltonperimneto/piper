@@ -259,6 +259,9 @@ class _RatbagdDBus(GObject.GObject):
     def __eq__(self, other):
         return other and self._object_path == other._object_path
 
+    def __hash__(self):
+        return hash(self._object_path)
+
 
 class Ratbagd(_RatbagdDBus):
     """The ratbagd top-level object. Provides a list of devices available

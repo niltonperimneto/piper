@@ -9,7 +9,9 @@
     <file preprocess="xml-stripblanks">AboutDialog.ui</file>
     <file preprocess="xml-stripblanks">ui/AdvancedPage.ui</file>
     <file preprocess="xml-stripblanks">ui/ButtonDialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/ButtonsPage.ui</file>
     <file preprocess="xml-stripblanks">ui/ButtonRow.ui</file>
+    <file preprocess="xml-stripblanks">ui/LedsPage.ui</file>
     <file preprocess="xml-stripblanks">ui/DeviceRow.ui</file>
     <file preprocess="xml-stripblanks">ui/ErrorPerspective.ui</file>
     <file preprocess="xml-stripblanks">ui/MousePerspective.ui</file>

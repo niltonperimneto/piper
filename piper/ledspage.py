@@ -12,39 +12,53 @@ from .util.gobject import connect_signal_with_weak_ref
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk, GObject  # noqa
+gi.require_version("Adw", "1")
+from gi.repository import Gtk, GObject, Adw  # noqa
 
 
-class LedsPage(Gtk.Box):
+@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/LedsPage.ui")
+class LedsPage(Gtk.ScrolledWindow):
     """The third stack page, exposing the LED configuration."""
 
     __gtype_name__ = "LedsPage"
 
+    leds_group: Adw.PreferencesGroup = Gtk.Template.Child() # type: ignore
+
     def __init__(
         self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
-        """Instantiates a new LedsPage.
-
-        @param ratbag_device The ratbag device to configure, as
-                             ratbagd.RatbagdDevice
-        """
-        Gtk.Box.__init__(self, *args, **kwargs)
+        """Instantiates a new LedsPage."""
+        super().__init__(*args, **kwargs)
+        self.init_template()
         self._device = ratbagd_device
 
         self._profile = profile
-
-        self._mousemap = MouseMap("#Leds", self._device, spacing=20)
-        self._mousemap.set_margin_top(20)
-        self._mousemap.set_margin_bottom(20)
-        self._mousemap.set_margin_start(20)
-        self._mousemap.set_margin_end(20)
-        self._mousemap.set_hexpand(True)
-        self._mousemap.set_vexpand(True)
-        self.append(self._mousemap)
-        
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
         for led in profile.leds:
+            # Create list rows
+            row = Adw.ActionRow()
+            label = _(RatbagdLed.LED_DESCRIPTION[led.mode])
+            row.set_title(_("LED {}").format(led.index + 1))
+            row.set_subtitle(label)
+            
+            self.leds_group.add(row)
+
+            configure_btn = Gtk.Button(icon_name="emblem-system-symbolic")
+            configure_btn.set_valign(Gtk.Align.CENTER)
+            configure_btn.connect("clicked", self._on_configure_clicked, led)
+            row.add_suffix(configure_btn)
+            row.set_activatable_widget(configure_btn)
+
+            connect_signal_with_weak_ref(
+                self, led, "notify::mode", self._update_row_subtitle_cb, row
+            )
+
+
+    def set_mouse_map(self, mousemap) -> None:
+        mousemap.clear_children()
+        
+        for led in self._profile.leds:
             mode = _(RatbagdLed.LED_DESCRIPTION[led.mode])
             button = OptionButton(mode)
             button.connect("clicked", self._on_button_clicked, led)
@@ -53,8 +67,12 @@ class LedsPage(Gtk.Box):
                 self, led, "notify::mode", self._on_led_mode_changed, button
             )
 
-            self._mousemap.add(button, f"#led{led.index}")
+            mousemap.add(button, f"#led{led.index}")
             self._sizegroup.add_widget(button)
+
+    def _update_row_subtitle_cb(self, led, pspec, row):
+        mode = _(RatbagdLed.LED_DESCRIPTION[led.mode])
+        row.set_subtitle(mode)
 
     def _on_led_mode_changed(
         self, led: RatbagdLed, pspec: Optional[GObject.ParamSpec], button: OptionButton
@@ -62,11 +80,16 @@ class LedsPage(Gtk.Box):
         mode = _(RatbagdLed.LED_DESCRIPTION[led.mode])
         button.set_label(mode)
 
+    def _on_configure_clicked(self, btn, led):
+        self._open_dialog(led)
+
     def _on_button_clicked(self, button: OptionButton, led: RatbagdLed) -> None:
-        # Presents the LedDialog to configure the LED corresponding to the
-        # clicked button.
-        # get_root() returns the GtkRoot (Window usually)
+        self._open_dialog(led)
+
+    def _open_dialog(self, led):
+        # Presents the LedDialog
         root = self.get_root()
+        # TODO: Update LedDialog to AdwDialog (next task)
         dialog = LedDialog(led, transient_for=root)
         dialog.connect("response", self._on_dialog_response, led)
         dialog.present()

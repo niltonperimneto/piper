@@ -5,7 +5,8 @@ from typing import Optional
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GObject, Gtk  # noqa
+gi.require_version("Adw", "1")
+from gi.repository import GObject, Gtk, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ErrorPerspective.ui")
@@ -16,14 +17,16 @@ class ErrorPerspective(Gtk.Box):
 
     label_error: Gtk.Label = Gtk.Template.Child()  # type: ignore
     label_detail: Gtk.Label = Gtk.Template.Child()  # type: ignore
-    _titlebar: Gtk.HeaderBar = Gtk.Template.Child()  # type: ignore
+    button_menu: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
+    _titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, message: Optional[str] = None, *args, **kwargs) -> None:
         """Instantiates a new ErrorPerspective.
 
         @param message The error message to display, as str.
         """
-        Gtk.Box.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
+        self.init_template()
         if message is not None:
             self.set_message(message)
 

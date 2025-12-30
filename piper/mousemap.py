@@ -141,6 +141,31 @@ class MouseMap(Gtk.Widget):
         
         widget.set_parent(self)
 
+        # Animation: Fade in
+        widget.set_opacity(0.0)
+        start_time = GLib.get_monotonic_time()
+        duration = 250 * 1000 # 250ms in microseconds
+
+        def _animate_fade_in(widget, frame_clock):
+            now = frame_clock.get_frame_time()
+            if now < start_time:
+                return GLib.SOURCE_CONTINUE
+            
+            elapsed = now - start_time
+            progress = min(elapsed / duration, 1.0)
+            
+            # Cubic ease-out
+            p = progress - 1
+            ease = p * p * p + 1
+            
+            widget.set_opacity(ease)
+            
+            if progress >= 1.0:
+                return GLib.SOURCE_REMOVE
+            return GLib.SOURCE_CONTINUE
+
+        widget.add_tick_callback(_animate_fade_in)
+
     def remove(self, widget: Gtk.Widget) -> None:
         """Removes the given widget from the map."""
         if widget is not None:
@@ -149,6 +174,14 @@ class MouseMap(Gtk.Widget):
                     self._children.remove(child)
                     child.widget.unparent()
                     break
+
+    def clear_children(self) -> None:
+        """Removes all children from the map."""
+        for child in list(self._children):
+            self._children.remove(child)
+            child.widget.unparent()
+        self._highlight_element = None
+        self.queue_draw()
 
     def do_measure(
         self, orientation: Gtk.Orientation, for_size: int

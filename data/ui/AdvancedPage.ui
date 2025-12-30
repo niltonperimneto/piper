@@ -1,134 +1,37 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<!-- Created with Cambalache 0.96.3 -->
 <interface>
-  <!-- interface-name AdvancedPage.ui -->
   <requires lib="gtk" version="4.0"/>
+  <requires lib="libadwaita" version="1.0"/>
   <template class="AdvancedPage" parent="GtkBox">
+    <property name="orientation">horizontal</property>
+
     <child>
-      <object class="GtkBox">
-        <property name="margin-bottom">20</property>
-        <property name="margin-end">20</property>
-        <property name="margin-start">20</property>
-        <property name="margin-top">20</property>
-        <property name="orientation">vertical</property>
-        <property name="width-request">300</property>
-        <child>
-          <object class="GtkBox">
-            <property name="halign">center</property>
-            <property name="orientation">vertical</property>
-            <property name="spacing">20</property>
+      <object class="GtkScrolledWindow">
+        <property name="hexpand">True</property>
+        <property name="vexpand">True</property>
+        <property name="hscrollbar-policy">never</property>
+        <property name="child">
+          <object class="AdwPreferencesGroup">
+            <property name="title" translatable="yes">Advanced Settings</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-end">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-top">12</property>
+
             <child>
-              <object class="GtkBox">
-                <property name="halign">center</property>
-                <property name="spacing">20</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="halign">end</property>
-                    <property name="justify">right</property>
-                    <property name="label" translatable="yes" comments="Translators: the rate at which the device reports movement.">Report rate</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkBox" id="rate_button_box">
-                    <property name="homogeneous">1</property>
-                    <property name="tooltip-text" translatable="yes">Change the profile’s report rate</property>
-                    <child>
-                      <object class="GtkToggleButton" id="rate_125">
-                        <property name="focusable">1</property>
-                        <property name="label">125</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkToggleButton" id="rate_250">
-                        <property name="focusable">1</property>
-                        <property name="group">rate_125</property>
-                        <property name="label">250</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkToggleButton" id="rate_500">
-                        <property name="focusable">1</property>
-                        <property name="group">rate_125</property>
-                        <property name="label">500</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkToggleButton" id="rate_1000">
-                        <property name="focusable">1</property>
-                        <property name="group">rate_125</property>
-                        <property name="label">1000</property>
-                      </object>
-                    </child>
-                    <style>
-                      <class name="linked"/>
-                    </style>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="halign">start</property>
-                    <property name="label" translatable="yes">Hz</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                </child>
+              <object class="AdwComboRow" id="debounce">
+                <property name="title" translatable="yes">Debounce time</property>
               </object>
             </child>
+
             <child>
-              <object class="GtkBox">
-                <property name="spacing">20</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="halign">end</property>
-                    <property name="justify">right</property>
-                    <property name="label" translatable="yes">Debounce time</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkComboBox" id="debounce">
-                    <property name="hexpand">1</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="halign">start</property>
-                    <property name="label" translatable="yes">ms</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                </child>
+              <object class="AdwSwitchRow" id="angle_snapping">
+                <property name="title" translatable="yes">Angle snapping</property>
               </object>
             </child>
-            <child>
-              <object class="GtkBox">
-                <property name="spacing">20</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="halign">end</property>
-                    <property name="justify">right</property>
-                    <property name="label" translatable="yes">Angle snapping</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkSwitch" id="angle_snapping">
-                    <property name="focusable">1</property>
-                  </object>
-                </child>
-              </object>
-            </child>
+
           </object>
-        </child>
+        </property>
       </object>
     </child>
   </template>

@@ -2,15 +2,15 @@
 
 from typing import Optional
 
+import gi
+
 from .ratbagd import Ratbagd
 from .window import Window
-
-import gi
 
 gi.require_version("Gio", "2.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gio, GLib, Gtk, Adw  # noqa
+from gi.repository import Adw, Gio, GLib, Gtk
 
 
 class Application(Adw.Application):

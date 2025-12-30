@@ -58,13 +58,16 @@
                     <property name="spacing">6</property>
                     <property name="homogeneous">1</property>
                     <child>
-                      <object class="GtkToggleButton" id="disable_button">
-                        <property name="label" translatable="1">Disable</property>
-                        <property name="name">disable_button</property>
+                      <object class="GtkButton" id="delete_button">
+                        <property name="icon-name">user-trash-symbolic</property>
                         <property name="sensitive">0</property>
                         <property name="focusable">1</property>
-                        <property name="tooltip-text" translatable="1">Disable this resolution</property>
+                        <property name="tooltip-text" translatable="1">Delete this resolution</property>
                         <property name="margin-start">6</property>
+                        <signal name="clicked" handler="_on_delete_button_clicked" swapped="no"/>
+                        <style>
+                          <class name="destructive-action"/>
+                        </style>
                       </object>
                     </child>
                     <child>

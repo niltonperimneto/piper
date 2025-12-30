@@ -60,6 +60,8 @@ class ButtonDialog(Gtk.Dialog):
     configuration options for button mappings."""
 
     __gtype_name__ = "ButtonDialog"
+    
+    cancel: Gtk.Button = Gtk.Template.Child() # type: ignore
 
     LEFT_HANDED_MODE = -1000
     RIGHT_HANDED_MODE = -1001
@@ -122,6 +124,8 @@ class ButtonDialog(Gtk.Dialog):
             self._mapping = self._button.special
         else:
             self._mapping = -1
+
+        self.cancel.connect("clicked", lambda _: self.close())
 
         self._init_ui(buttons)
 
@@ -393,11 +397,12 @@ class ButtonDialog(Gtk.Dialog):
             self._mapping = row._value
 
     @Gtk.Template.Callback("_on_apply_button_clicked")
-    def _on_apply_button_clicked(self, button: Gtk.Button) -> Optional[bool]:
+    def _on_apply_button_clicked(self, button: Gtk.Button) -> None:
         if self.stack.get_visible_child_name() == "capture":
             assert self._current_macro is not None
             self._current_macro.accept()
-        return Gdk.EVENT_PROPAGATE
+        
+        self.close()
 
     @Gtk.Template.Callback("_on_primary_mode_toggled")
     def _on_primary_mode_toggled(self, toggle: Gtk.CheckButton) -> None:

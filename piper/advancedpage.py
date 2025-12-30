@@ -9,7 +9,8 @@ from .ratbagd import RatbagdDevice, RatbagdProfile
 from .util.gobject import connect_signal_with_weak_ref
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GObject, Gtk  # noqa: E402
+gi.require_version("Adw", "1")
+from gi.repository import GObject, Gtk, Adw  # noqa: E402
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/AdvancedPage.ui")
@@ -20,33 +21,25 @@ class AdvancedPage(Gtk.Box):
 
     __gtype_name__ = "AdvancedPage"
 
-    angle_snapping: Gtk.Switch = Gtk.Template.Child()  # type: ignore
-    debounce: Gtk.ComboBox = Gtk.Template.Child()  # type: ignore
-    rate_1000: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_125: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_250: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_500: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
-    rate_button_box: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    angle_snapping: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
+    debounce: Adw.ComboRow = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self, device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
         """Instantiates a new AdvancedPage."""
-        Gtk.Box.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
+        self.init_template()
 
         self._profile = profile
 
-        cell = Gtk.CellRendererText()
-        self.debounce.pack_start(cell, True)
-        self.debounce.add_attribute(cell, "text", 0)
-
-        model = Gtk.ListStore(str)
-        for ms in profile.debounces:
-            model.append([str(ms)])
-        self.debounce.set_model(model)
-
+        # AdwComboRow handles model internally if we use a simple string list,
+        # but to set it up we need a Gtk.StringList
+        debounces_str = [str(ms) for ms in profile.debounces]
+        self.debounce.set_model(Gtk.StringList.new(debounces_str))
+        
         self._handler_debounce = self.debounce.connect(
-            "changed", self._on_debounce_combo_changed
+            "notify::selected", self._on_debounce_combo_changed
         )
 
         self._profile_debounce_time_changed_handler = connect_signal_with_weak_ref(
@@ -57,50 +50,11 @@ class AdvancedPage(Gtk.Box):
         )
         self._update_widget_debounce_time()
 
-        are_report_rates_supported = (
-            profile.report_rate != 0 and len(profile.report_rates) != 0
-        )
-        self.rate_button_box.set_sensitive(are_report_rates_supported)
-        self.rate_125.set_sensitive(125 in profile.report_rates)
-        self.rate_250.set_sensitive(250 in profile.report_rates)
-        self.rate_500.set_sensitive(500 in profile.report_rates)
-        self.rate_1000.set_sensitive(1000 in profile.report_rates)
-
-        self._handler_125 = self.rate_125.connect(
-            "toggled", self._on_report_rate_toggled, 125
-        )
-        self._handler_250 = self.rate_250.connect(
-            "toggled", self._on_report_rate_toggled, 250
-        )
-        self._handler_500 = self.rate_500.connect(
-            "toggled", self._on_report_rate_toggled, 500
-        )
-        self._handler_1000 = self.rate_1000.connect(
-            "toggled", self._on_report_rate_toggled, 1000
-        )
-
-        self._profile_report_rate_changed_handler = connect_signal_with_weak_ref(
-            self,
-            self._profile,
-            "notify::report-rate",
-            self._on_profile_report_rate_changed,
-        )
-        self._update_widget_report_rate()
-
         profile = self._profile
 
-        self._mousemap = MouseMap("#Buttons", device)
-        self._mousemap.set_margin_top(20)
-        self._mousemap.set_margin_bottom(20)
-        self._mousemap.set_margin_start(20)
-        self._mousemap.set_margin_end(20)
-        
-        self.append(self._mousemap)
-        self._mousemap.set_hexpand(True)
-        self._mousemap.set_vexpand(True)
-
+        # AdwSwitchRow uses active property like Switch
         self._angle_snapping_switch_handler = self.angle_snapping.connect(
-            "state-set", self._on_angle_snapping_switch_state_set
+            "notify::active", self._on_angle_snapping_switch_state_set
         )
 
         self.angle_snapping.set_sensitive(profile.angle_snapping != -1)
@@ -113,7 +67,13 @@ class AdvancedPage(Gtk.Box):
         )
         self._update_widget_angle_snapping()
 
-        self
+
+    def set_mouse_map(self, mousemap) -> None:
+        """Configures the shared mousemap for this page."""
+        mousemap.clear_children()
+        # Advanced page doesn't currently put anything on the map
+
+
 
     def _on_profile_debounce_time_changed(
         self, profile: RatbagdProfile, pspec: Optional[GObject.ParamSpec]
@@ -126,19 +86,24 @@ class AdvancedPage(Gtk.Box):
         with self.debounce.handler_block(self._handler_debounce):
             if profile.debounce in profile.debounces:
                 idx = profile.debounces.index(profile.debounce)
-                self.debounce.set_active(idx)
+                self.debounce.set_selected(idx)
             else:
-                self.debounce.set_active(0)
+                self.debounce.set_selected(0) # Default to first?
 
-    def _on_debounce_combo_changed(self, combo: Gtk.ComboBox) -> None:
-        idx = combo.get_active()
+    def _on_debounce_combo_changed(self, row: Adw.ComboRow, pspec: GObject.ParamSpec) -> None:
+        idx = row.get_selected()
+        if idx == -1: return 
+        
         profile = self._profile
-        with profile.handler_block(self._profile_debounce_time_changed_handler):
-            profile.debounce = profile.debounces[idx]
+        # Only notify if valid index
+        if idx < len(profile.debounces):
+            with profile.handler_block(self._profile_debounce_time_changed_handler):
+                profile.debounce = profile.debounces[idx]
 
     def _on_angle_snapping_switch_state_set(
-        self, button: Gtk.Switch, state: bool
+        self, row: Adw.SwitchRow, pspec: GObject.ParamSpec
     ) -> None:
+        state = row.get_active()
         profile = self._profile
         with profile.handler_block(self._profile_angle_snapping_changed_handler):
             profile.angle_snapping = 1 if state else 0
@@ -151,42 +116,3 @@ class AdvancedPage(Gtk.Box):
     def _update_widget_angle_snapping(self) -> None:
         with self.angle_snapping.handler_block(self._angle_snapping_switch_handler):
             self.angle_snapping.set_active(self._profile.angle_snapping == 1)
-
-    def _on_report_rate_toggled(self, button: Gtk.ToggleButton, rate: int) -> None:
-        if not button.get_active():
-            return
-        profile = self._profile
-        with profile.handler_block(self._profile_report_rate_changed_handler):
-            profile.report_rate = rate
-
-    def _on_profile_report_rate_changed(
-        self, profile: RatbagdProfile, pspec: Optional[GObject.ParamSpec]
-    ) -> None:
-        self._update_widget_report_rate()
-
-    def _update_widget_report_rate(self) -> None:
-        with self.rate_125.handler_block(self._handler_125):
-            if self._profile.report_rate == 125:
-                self.rate_125.set_active(True)
-                return
-
-        with self.rate_250.handler_block(self._handler_250):
-            if self._profile.report_rate == 250:
-                self.rate_250.set_active(True)
-                return
-
-        with self.rate_500.handler_block(self._handler_500):
-            if self._profile.report_rate == 500:
-                self.rate_500.set_active(True)
-                return
-
-        with self.rate_1000.handler_block(self._handler_1000):
-            if self._profile.report_rate == 1000:
-                self.rate_1000.set_active(True)
-                return
-
-        # TODO: think how we should handle this.
-        print(
-            f"Profile was set to a weird report rate: {self._profile.report_rate}",
-            file=sys.stderr,
-        )
