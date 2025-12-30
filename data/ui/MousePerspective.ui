@@ -12,7 +12,8 @@
         <child type="top">
           <object class="AdwHeaderBar" id="_titlebar">
             <property name="title-widget">
-              <object class="AdwWindowTitle">
+              <object class="AdwViewSwitcherTitle" id="view_switcher_title">
+                <property name="stack">view_stack</property>
                 <property name="title" translatable="yes">Mouse Configuration</property>
               </object>
             </property>
@@ -83,14 +84,7 @@
             </child>
           </object>
         </child>
-        <child type="top">
-          <object class="AdwTabBar">
-            <property name="view">tab_view</property>
-          </object>
-        </child>
-        <child type="top">
-          <object class="GtkSeparator"/>
-        </child>
+
         <property name="content">
           <object class="AdwOverlaySplitView" id="split_view">
             <property name="sidebar-position">end</property>
@@ -104,7 +98,7 @@
                </object>
             </property>
             <property name="sidebar">
-              <object class="AdwTabView" id="tab_view">
+              <object class="AdwViewStack" id="view_stack">
                 <property name="vexpand">True</property>
               </object>
             </property>

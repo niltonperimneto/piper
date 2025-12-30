@@ -32,7 +32,7 @@ class MousePerspective(Gtk.Box):
     button_profile: Gtk.Button = Gtk.Template.Child()  # type: ignore
     label_profile: Gtk.Label = Gtk.Template.Child()  # type: ignore
     listbox_profiles: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
-    tab_view: Adw.TabView = Gtk.Template.Child()  # type: ignore
+    view_stack: Adw.ViewStack = Gtk.Template.Child()  # type: ignore
     mousemap_container: Gtk.Box = Gtk.Template.Child() # type: ignore
     split_view: Adw.OverlaySplitView = Gtk.Template.Child() # type: ignore
 
@@ -44,11 +44,7 @@ class MousePerspective(Gtk.Box):
         self._profile: Optional[RatbagdProfile] = None
         self._mousemap: Optional[MouseMap] = None
 
-        self.tab_view.connect("notify::selected-page", self._on_tab_view_notify_selected_page)
-        self.tab_view.connect("create-window", self._on_create_window)
-
-    def _on_create_window(self, view: Adw.TabView) -> Adw.TabView:
-        return view
+        self.view_stack.connect("notify::visible-child", self._on_view_stack_notify_visible_child)
 
     @GObject.Property
     def name(self) -> str:
@@ -137,36 +133,33 @@ class MousePerspective(Gtk.Box):
 
         self._profile = profile
 
-        while self.tab_view.get_n_pages() > 0:
-            page = self.tab_view.get_nth_page(0)
-            self.tab_view.close_page(page)
+        # Remove existing pages
+        while child := self.view_stack.get_first_child():
+             self.view_stack.remove(child)
 
         # Add the pages to the stack
         self.resolutions_page = ResolutionsPage(self._device, profile)
-        page = self.tab_view.add_page(self.resolutions_page, None)
-        page.set_title(_("Sensitivity"))
-        # self.resolutions_page.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        page = self.view_stack.add_titled(self.resolutions_page, "sensitivity", _("Sensitivity"))
+        page.set_icon_name("preferences-system-symbolic")
 
         self.buttons_page = ButtonsPage(self._device, profile)
-        page = self.tab_view.add_page(self.buttons_page, None)
-        page.set_title(_("Buttons"))
+        page = self.view_stack.add_titled(self.buttons_page, "buttons", _("Buttons"))
+        page.set_icon_name("input-mouse-symbolic")
         
         if len(profile.leds) > 0:
             self.leds_page = LedsPage(self._device, profile)
-            page = self.tab_view.add_page(self.leds_page, None)
-            page.set_title(_("LEDs"))
-
-
+            page = self.view_stack.add_titled(self.leds_page, "leds", _("LEDs"))
+            page.set_icon_name("weather-clear-night-symbolic") # Example icon for LEDs
 
         # Select the first page
-        self.tab_view.set_selected_page(self.tab_view.get_nth_page(0))
+        self.view_stack.set_visible_child_name("sensitivity")
         
         self._on_profile_notify_dirty(profile, None)
         
         # Trigger update for initial page
-        selected_page = self.tab_view.get_selected_page()
-        self._update_mousemap_for_page(selected_page)
-        self._update_sidebar_state(selected_page)
+        visible_child = self.view_stack.get_visible_child()
+        self._update_mousemap_for_page(visible_child)
+        self._update_sidebar_state(visible_child)
 
     def show_advanced_settings(self) -> None:
         """Opens the Advanced Settings dialog."""
@@ -199,16 +192,16 @@ class MousePerspective(Gtk.Box):
         # TODO: preserve the active tab.
         self._set_profile(profile)
 
-    def _on_tab_view_notify_selected_page(self, tab_view: Adw.TabView, pspec: GObject.ParamSpec) -> None:
-        selected_page = tab_view.get_selected_page()
-        self._update_mousemap_for_page(selected_page)
-        self._update_sidebar_state(selected_page)
+    def _on_view_stack_notify_visible_child(self, stack: Adw.ViewStack, pspec: GObject.ParamSpec) -> None:
+        visible_child = stack.get_visible_child()
+        self._update_mousemap_for_page(visible_child)
+        self._update_sidebar_state(visible_child)
 
     def _update_sidebar_state(self, page: Adw.TabPage) -> None:
         if page is None:
             return
         
-        content = page.get_child()
+        content = page
         # ResolutionsPage and AdvancedPage should show the sidebar (split view)
         # ButtonsPage and LedsPage should hide it to show full map (collapsed to content)
         should_show = isinstance(content, (ResolutionsPage, AdvancedPage))
@@ -219,7 +212,7 @@ class MousePerspective(Gtk.Box):
         if page is None or self._mousemap is None:
             return
         
-        content = page.get_child()
+        content = page
         if hasattr(content, "set_mouse_map"):
             content.set_mouse_map(self._mousemap)
 
