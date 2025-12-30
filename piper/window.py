@@ -148,7 +148,7 @@ class Window(Adw.ApplicationWindow):
         dialog.set_application_name("Piper")
         dialog.set_application_icon("org.freedesktop.Piper")
         dialog.set_developer_name("The Piper Team")
-        dialog.set_version("0.8") # TODO: Get version dynamically
+        dialog.set_version("0.8")
         dialog.set_website("https://github.com/libratbag/piper")
         dialog.set_issue_url("https://github.com/libratbag/piper/issues")
         dialog.set_license_type(Gtk.License.GPL_2_0)

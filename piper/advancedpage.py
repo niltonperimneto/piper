@@ -70,8 +70,7 @@ class AdvancedPage(Gtk.Box):
 
     def set_mouse_map(self, mousemap) -> None:
         """Configures the shared mousemap for this page."""
-        mousemap.clear_children()
-        # Advanced page doesn't currently put anything on the map
+        pass
 
 
 
@@ -88,7 +87,7 @@ class AdvancedPage(Gtk.Box):
                 idx = profile.debounces.index(profile.debounce)
                 self.debounce.set_selected(idx)
             else:
-                self.debounce.set_selected(0) # Default to first?
+                self.debounce.set_selected(0)
 
     def _on_debounce_combo_changed(self, row: Adw.ComboRow, pspec: GObject.ParamSpec) -> None:
         idx = row.get_selected()

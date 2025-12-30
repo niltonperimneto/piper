@@ -138,8 +138,7 @@ class ButtonDialog(Gtk.Dialog):
     def _init_primary_buttons_ui(self) -> None:
         # Shows the listbox to swap the primary buttons.
         self.stack.set_visible_child_name("handedness")
-        # In GTK4 RadioButton is CheckButton with group
-        # Assuming UI file updates RadioButton to CheckButton
+        self.stack.set_visible_child_name("handedness")
         self.radio_left_handed.set_group(self.radio_right_handed)
 
         if (
@@ -160,8 +159,7 @@ class ButtonDialog(Gtk.Dialog):
         self.listbox.set_header_func(self._listbox_header_func, None)
 
         # Set up search bar.
-        # self.search_bar.connect_entry(self.search_entry) # GTK3 way
-        # GTK4 SearchBar uses set_key_capture_widget which we did in init.
+        # Set up search bar.
         # But we need to bind the search entry text to filter listbox?
         self.search_entry.connect("search-changed", self._on_search_changed)
         self.listbox.set_filter_func(self._listbox_filter_func, None)
@@ -218,7 +216,6 @@ class ButtonDialog(Gtk.Dialog):
 
             # We need to manually invoke the header func for this row as it's not
             # added via self.listbox.add().
-            # self._listbox_header_func(self.row_keystroke, None) # append triggers it?
             
             # If the current action is a macro or key, present it as such.
             if self._action_type in (RatbagdButton.ActionType.MACRO, RatbagdButton.ActionType.KEY):
@@ -288,10 +285,7 @@ class ButtonDialog(Gtk.Dialog):
 
     # ... skipping ...
 
-    def _grab_seat(self) -> bool:
-        # CheckButton/RadioButton logic replaced seat grab?
-        # We just return True here as we rely on Controller now.
-        # But we need to ensure we focus? 
+    def _grab_seat(self) -> bool: 
         return True
 
     def _create_current_macro(self) -> None:

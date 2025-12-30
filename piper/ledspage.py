@@ -89,7 +89,7 @@ class LedsPage(Gtk.ScrolledWindow):
     def _open_dialog(self, led):
         # Presents the LedDialog
         root = self.get_root()
-        # TODO: Update LedDialog to AdwDialog (next task)
+        # Presents the LedDialog
         dialog = LedDialog(led, transient_for=root)
         dialog.connect("response", self._on_dialog_response, led)
         dialog.present()

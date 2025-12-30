@@ -40,37 +40,12 @@ class ButtonsPage(Gtk.ScrolledWindow):
         self._profile = profile
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
-        # In the new design, we don't add rows here? 
-        # The original code added option buttons to the mouse map, AND 
-        # "ButtonsPage" itself was just a Box with the MouseMap.
-        # It didn't have a list of buttons on the side? 
-        # Checking original code: "self.append(self._mousemap)". It was ONLY the mousemap.
-        # But MouseMap had OptionButtons on it.
-        # Where was the list?
-        # The OptionButtons *were* the interactive elements on the map.
-        # Oh.
-        # If I move MouseMap to the left, and ButtonsPage is on the right...
-        # What goes on the right?
-        # A list of buttons?
-        # Yes, standardizing usually means list of settings.
-        # If the user clicks a button on the MAP, it opens a dialog.
-        # Do we want a list on the right too?
-        # "ButtonsPage" originally just showed the Map with buttons on it.
-        # If we split it, we probably want a list of buttons on the right that corresponds to the map.
-        # Ideally, `AdwActionRow` for each button.
-        
-        # Let's populate the right side with AdwActionRows for each button.
+        # Populate the right side with AdwActionRows for each button.
         for ratbagd_button in profile.buttons:
             row = Adw.ActionRow()
             row.set_title(_("Button {}").format(ratbagd_button.index + 1))
             
-            # We can put the OptionButton (which opens the dialog) as the suffix of the row?
-            # Or make the row itself clickable? 
-            # OptionButton is a Custom Button widget.
-            # Let's reuse OptionButton logic but maybe just as a button used in the map layer.
-            # And for the list, we use standard rows.
-            
-            # For now, to keep feature parity with "click to configure", we can make the row activated open the dialog.
+            # OptionButton logic integration
             self.buttons_group.add(row)
             
             # Bind row subtitle to mapping
@@ -86,15 +61,7 @@ class ButtonsPage(Gtk.ScrolledWindow):
             connect_signal_with_weak_ref(self, ratbagd_button, "notify::macro", self._update_row_subtitle_cb, row)
             connect_signal_with_weak_ref(self, ratbagd_button, "notify::key", self._update_row_subtitle_cb, row)
             
-            # Click handling
-            # AdwActionRow is not a button, but AdwActionRow (if activatable) emits activated?
-            # But simpler: wrap it or usage `AdwActionRow` with `activatable=True`.
-            # We need to access `row` in handler.
-            # Let's use a GestureClick or just use AdwActionRow properties.
-            # AdwActionRow is GtkListBoxRow? Yes.
-            # We can connect to "activated" signal on the group's listbox? 
-            # AdwPreferencesGroup doesn't expose the listbox directly easily.
-            # But we can add a GtkButton as suffix. "Configure".
+            # Configure button
             
             configure_btn = Gtk.Button(icon_name="emblem-system-symbolic")
             configure_btn.set_valign(Gtk.Align.CENTER)
@@ -172,7 +139,6 @@ class ButtonsPage(Gtk.ScrolledWindow):
         # Presents the ButtonDialog
         buttons = self._profile.buttons
         device_type = self._device.device_type
-        # TODO: Update ButtonDialog to AdwDialog (next task), for now use GtkDialog
         dialog = ButtonDialog(
             ratbagd_button,
             buttons,

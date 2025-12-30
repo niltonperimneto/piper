@@ -39,7 +39,7 @@ class LedDialog(Gtk.Dialog):
             "off": RatbagdLed.Mode.OFF,
         }
 
-        # FIXME: why is this needed if this child's type is `titlebar` already?
+
         self.set_titlebar(self.titlebar)
 
         mode = self._led.mode
@@ -56,7 +56,7 @@ class LedDialog(Gtk.Dialog):
         self.adjustment_brightness.set_value(self._led.brightness)
         self.adjustment_effect_duration.set_value(self._led.effect_duration)
 
-        # GTK4 style: use add_provider_for_display and css class
+
         self.led_off_image.add_css_class("led-off-image")
         sp = Gtk.CssProvider()
         sp.load_from_data(b".led-off-image { background: #565854}")

@@ -213,10 +213,7 @@ class MousePerspective(Gtk.Box):
         # ButtonsPage and LedsPage should hide it to show full map (collapsed to content)
         should_show = isinstance(content, (ResolutionsPage, AdvancedPage))
         self.split_view.set_show_sidebar(should_show)
-        self.split_view.set_collapsed(not should_show) # Also force collapsed state logic? 
-        # Actually set_show_sidebar is enough if we trust the split view. 
-        # But to ensure it goes away even on desktop we might need show-sidebar. Correct.
-        # Wait, if I want it GONE, show-sidebar=False is correct.
+        self.split_view.set_collapsed(not should_show)
 
     def _update_mousemap_for_page(self, page: Adw.TabPage) -> None:
         if page is None or self._mousemap is None:
@@ -264,10 +261,5 @@ class MousePerspective(Gtk.Box):
 
         if device_dirty:
             self._device.commit()
-            # Optional: Notify user via toast that settings are saved
-            # Since this happens automatically, maybe we don't need a toast for every change
-            # as it might be spammy. But we could print or log. 
-            # Or perhaps better: The Window handles errors, does it handle success?
-            # Ratbagd commit is async? No, python bindings seem synchronous or trigger signals?
-            # Ratbagd.commit() usually commits to device.
+            self._device.commit()
 

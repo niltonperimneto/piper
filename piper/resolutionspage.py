@@ -124,7 +124,7 @@ class ResolutionsPage(Gtk.Box):
         while current_row:
              if current_row == self.add_resolution_row:
                  break
-             # Assuming current_row is ResolutionRow (might need check)
+             # Check if row is ResolutionRow
              if isinstance(current_row, ResolutionRow):
                   if current_row._resolution.index > resolution.index:
                       break
@@ -149,10 +149,6 @@ class ResolutionsPage(Gtk.Box):
     def _update_add_button_state(self) -> None:
         # Check if there are any disabled resolutions we can "add"
         can_add = any(res.is_disabled for res in self._profile.resolutions)
-        # Move add button to the end? It's already at end if we use insert correctly or just logic.
-        # But wait, add_resolution_row is a template child in the listbox.
-        # It should always be last.
-        # We just need to show/hide it or sensitive.
         self.add_resolution_row.set_visible(can_add)
         self.add_resolution_row.set_selectable(False) 
         # Making it non-selectable prevents it from staying "selected/blue" after click
@@ -256,7 +252,7 @@ class ResolutionsPage(Gtk.Box):
                 self.rate_1000.set_active(True)
                 return
 
-        # TODO: think how we should handle this.
+
         print(
             f"Profile was set to a weird report rate: {self._profile.report_rate}",
             file=sys.stderr,
