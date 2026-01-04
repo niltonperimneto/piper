@@ -37,6 +37,7 @@ class Application(Adw.Application):
         self._build_app_menu()
         self._ratbagd: Optional[Ratbagd] = None
 
+
     def init_ratbagd(self) -> Ratbagd:
         if self._ratbagd is None:
             self._ratbag = Ratbagd(self._required_ratbagd_version)
@@ -58,13 +59,15 @@ class Application(Adw.Application):
 
     def _about(self, action: Gio.SimpleAction, param: None) -> None:
         # Set up the about dialog.
-        builder = Gtk.Builder().new_from_resource(
-            "/org/freedesktop/Piper/AboutDialog.ui"
-        )
-        about: Optional[Gtk.AboutDialog] = builder.get_object("about_dialog")  # type: ignore
-        assert about is not None
+        about = Adw.AboutWindow.new()
+        about.set_application_name("Piper")
+        about.set_application_icon("org.freedesktop.Piper")
+        about.set_developer_name("The Piper Team")
+        about.set_version("0.7") # Should retrieve dynamic version
+        about.set_website("https://github.com/libratbag/piper")
+        about.set_issue_url("https://github.com/libratbag/piper/issues")
+        about.set_license_type(Gtk.License.GPL_2_0)
         about.set_transient_for(self.get_active_window())
-
         about.present()
 
     def _quit(self, action: Gio.SimpleAction, param: None) -> None:

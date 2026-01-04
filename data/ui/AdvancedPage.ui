@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <interface>
-  <requires lib="gtk" version="4.21"/>
+  <requires lib="gtk" version="4.20"/>
   <requires lib="libadwaita" version="1.8"/>
   <template class="AdvancedPage" parent="GtkBox">
     <property name="orientation">horizontal</property>

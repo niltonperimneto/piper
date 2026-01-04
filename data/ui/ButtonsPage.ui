@@ -1,19 +1,20 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <interface>
-  <requires lib="gtk" version="4.21"/>
+  <requires lib="gtk" version="4.20"/>
   <requires lib="libadwaita" version="1.8"/>
   <template class="ButtonsPage" parent="GtkScrolledWindow">
     <property name="hexpand">True</property>
     <property name="vexpand">True</property>
     <property name="hscrollbar-policy">never</property>
     <property name="child">
-      <object class="AdwPreferencesGroup" id="buttons_group">
+      <object class="AdwStatusPage">
+        <property name="icon-name">input-mouse-symbolic</property>
         <property name="title" translatable="yes">Button Configuration</property>
-        <property name="margin-bottom">12</property>
-        <property name="margin-end">12</property>
-        <property name="margin-start">12</property>
-        <property name="margin-top">12</property>
+        <property name="description" translatable="yes">Select a button on the mouse image to configure it.</property>
       </object>
     </property>
+    <style>
+      <class name="navigation-sidebar"/>
+    </style>
   </template>
 </interface>

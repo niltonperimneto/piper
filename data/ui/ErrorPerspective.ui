@@ -2,7 +2,7 @@
 <!-- Created with Cambalache 0.96.3 -->
 <interface>
   <!-- interface-name ErrorPerspective.ui -->
-  <requires lib="gtk" version="4.21"/>
+  <requires lib="gtk" version="4.20"/>
   <requires lib="libadwaita" version="1.8"/>
   <template class="ErrorPerspective" parent="GtkBox">
     <child>

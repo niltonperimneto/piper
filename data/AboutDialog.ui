@@ -2,7 +2,7 @@
 <!-- Created with Cambalache 0.96.3 -->
 <interface domain="piper">
   <!-- interface-name AboutDialog.ui -->
-  <requires lib="gtk" version="4.0" />
+  <requires lib="gtk" version="4.0"/>
   <object class="GtkAboutDialog" id="about_dialog">
     <property name="can-focus">0</property>
     <property name="license-type">gpl-2-0</property>

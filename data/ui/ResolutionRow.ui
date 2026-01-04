@@ -1,93 +1,13 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <interface>
-  <requires lib="gtk" version="4.21"/>
-  <template class="ResolutionRow" parent="GtkListBoxRow">
-    <property name="child">
-      <object class="GtkBox">
-        <property name="orientation">vertical</property>
-        <child>
-          <object class="GtkBox">
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="spacing">6</property>
-            <child>
-              <object class="DPIEntry" id="dpi_entry">
-                <property name="halign">start</property>
-                <signal name="activate" handler="_on_dpi_entry_activate" swapped="no"/>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="dpi_label">
-                <property name="halign">start</property>
-                <property name="hexpand">1</property>
-                <property name="label">DPI</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="active_label">
-                <property name="halign">end</property>
-                <property name="label" translatable="1" comments="Translators: this is used to indicate the active resolution.">active</property>
-                <property name="justify">right</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
-          <object class="GtkRevealer" id="revealer">
-            <property name="child">
-              <object class="GtkBox">
-                <property name="orientation">vertical</property>
-                <property name="spacing">6</property>
-                <child>
-                  <object class="GtkScale" id="scale">
-                    <property name="focusable">1</property>
-                    <property name="tooltip-text" translatable="1">Set this resolution&apos;s DPI</property>
-                    <property name="round-digits">0</property>
-                    <property name="digits">0</property>
-                    <signal name="change-value" handler="_on_change_value" swapped="no"/>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkBox">
-                    <property name="margin-start">6</property>
-                    <property name="margin-end">6</property>
-                    <property name="margin-top">6</property>
-                    <property name="margin-bottom">6</property>
-                    <property name="spacing">6</property>
-                    <property name="homogeneous">1</property>
-                    <child>
-                      <object class="GtkButton" id="delete_button">
-                        <property name="icon-name">user-trash-symbolic</property>
-                        <property name="sensitive">0</property>
-                        <property name="focusable">1</property>
-                        <property name="tooltip-text" translatable="1">Delete this resolution</property>
-                        <property name="margin-start">6</property>
-                        <signal name="clicked" handler="_on_delete_button_clicked" swapped="no"/>
-                        <style>
-                          <class name="destructive-action"/>
-                        </style>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkButton" id="active_button">
-                        <property name="label" translatable="1">Set active</property>
-                        <property name="name">active_button</property>
-                        <property name="focusable">1</property>
-                        <property name="receives-default">1</property>
-                        <property name="tooltip-text" translatable="1">Set this resolution as active</property>
-                        <property name="margin-end">6</property>
-                        <signal name="clicked" handler="_on_active_button_clicked" swapped="no"/>
-                      </object>
-                    </child>
-                  </object>
-                </child>
-              </object>
-            </property>
-          </object>
-        </child>
-      </object>
-    </property>
+  <requires lib="gtk" version="4.20"/>
+  <requires lib="libadwaita" version="1.8"/>
+  <template class="ResolutionRow" parent="AdwActionRow">
+    <property name="title" translatable="yes">Resolution</property>
+    <property name="selectable">False</property>
+    <property name="activatable">False</property>
+    <style>
+        <class name="property"/>
+    </style>
   </template>
 </interface>

@@ -705,6 +705,7 @@ class RatbagdResolution(_RatbagdDBus):
             pass
         else:
             if active != self._active:
+                print(f"DEBUG: RatbagdResolution IsActive changed to {active} for {self._object_path}")
                 self._active = active
                 self.notify("is-active")
 

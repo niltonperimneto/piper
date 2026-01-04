@@ -25,7 +25,7 @@ class MousePerspective(Gtk.Box):
 
     __gtype_name__ = "MousePerspective"
 
-    _titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
+
     add_profile_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
     button_back: Gtk.Button = Gtk.Template.Child()  # type: ignore
     button_menu: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
@@ -130,6 +130,9 @@ class MousePerspective(Gtk.Box):
         assert self._device is not None
 
         self._select_profile_row(profile)
+        
+        # Reset window size to minimum defaults when content changes
+        self._reset_window_size()
 
         self._profile = profile
 
@@ -196,17 +199,24 @@ class MousePerspective(Gtk.Box):
         visible_child = stack.get_visible_child()
         self._update_mousemap_for_page(visible_child)
         self._update_sidebar_state(visible_child)
+        
+        # Reset window size to minimum defaults when tab changes
+        self._reset_window_size()
 
     def _update_sidebar_state(self, page: Adw.TabPage) -> None:
         if page is None:
             return
         
-        content = page
-        # ResolutionsPage and AdvancedPage should show the sidebar (split view)
-        # ButtonsPage and LedsPage should hide it to show full map (collapsed to content)
-        should_show = isinstance(content, (ResolutionsPage, AdvancedPage))
-        self.split_view.set_show_sidebar(should_show)
-        self.split_view.set_collapsed(not should_show)
+        child_name = self.view_stack.get_visible_child_name()
+        
+        # Auto-retract sidebar for Buttons page to give focus to the visual map
+        # User requested this specifically for buttons.
+        if child_name == "buttons":
+            self.split_view.set_show_sidebar(False)
+        else:
+            self.split_view.set_show_sidebar(True)
+            
+        self.split_view.set_collapsed(False)
 
     def _update_mousemap_for_page(self, page: Adw.TabPage) -> None:
         if page is None or self._mousemap is None:
@@ -254,5 +264,9 @@ class MousePerspective(Gtk.Box):
 
         if device_dirty:
             self._device.commit()
-            self._device.commit()
+    def _reset_window_size(self) -> None:
+        """Resets the window to its default minimum size to shrink it if content allows."""
+        root = self.get_root()
+        if root and isinstance(root, Gtk.Window):
+             root.set_default_size(1000, 720)
 

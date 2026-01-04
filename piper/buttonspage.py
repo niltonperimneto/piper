@@ -27,8 +27,6 @@ class ButtonsPage(Gtk.ScrolledWindow):
 
     __gtype_name__ = "ButtonsPage"
     
-    buttons_group: Adw.PreferencesGroup = Gtk.Template.Child() # type: ignore
-
     def __init__(
         self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
@@ -39,36 +37,6 @@ class ButtonsPage(Gtk.ScrolledWindow):
         self._device = ratbagd_device
         self._profile = profile
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
-
-        # Populate the right side with AdwActionRows for each button.
-        for ratbagd_button in profile.buttons:
-            row = Adw.ActionRow()
-            row.set_title(_("Button {}").format(ratbagd_button.index + 1))
-            
-            # OptionButton logic integration
-            self.buttons_group.add(row)
-            
-            # Bind row subtitle to mapping
-            self._update_row_subtitle(row, ratbagd_button)
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::mapping", self._update_row_subtitle_cb, row
-            )
-            connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::action-type", self._update_row_subtitle_cb, row
-            )
-            # connect other notifies... macro, key, special
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::special", self._update_row_subtitle_cb, row)
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::macro", self._update_row_subtitle_cb, row)
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::key", self._update_row_subtitle_cb, row)
-            
-            # Configure button
-            
-            configure_btn = Gtk.Button(icon_name="emblem-system-symbolic")
-            configure_btn.set_valign(Gtk.Align.CENTER)
-            configure_btn.connect("clicked", self._on_configure_clicked, ratbagd_button)
-            row.add_suffix(configure_btn)
-            row.set_activatable_widget(configure_btn)
-
 
     def set_mouse_map(self, mousemap) -> None:
         mousemap.clear_children()
@@ -91,12 +59,7 @@ class ButtonsPage(Gtk.ScrolledWindow):
             mousemap.add(button, f"#button{ratbagd_button.index}")
             self._sizegroup.add_widget(button)
 
-    def _update_row_subtitle_cb(self, ratbagd_button, pspec, row):
-        self._update_row_subtitle(row, ratbagd_button)
 
-    def _update_row_subtitle(self, row, ratbagd_button):
-        label = self._get_label_for_button(ratbagd_button)
-        row.set_subtitle(label)
 
     def _get_label_for_button(self, ratbagd_button) -> str:
         # Reuse logic from _on_button_mapping_changed but return string
@@ -127,8 +90,7 @@ class ButtonsPage(Gtk.ScrolledWindow):
         label = self._get_label_for_button(ratbagd_button)
         optionbutton.set_label(label)
 
-    def _on_configure_clicked(self, btn, ratbagd_button):
-        self._open_dialog(ratbagd_button)
+
 
     def _on_button_clicked(
         self, button: OptionButton, ratbagd_button: RatbagdButton
@@ -144,11 +106,9 @@ class ButtonsPage(Gtk.ScrolledWindow):
             buttons,
             device_type,
             title=_("Configure button {}").format(ratbagd_button.index),
-            use_header_bar=True,
-            transient_for=self.get_root(),
         )
         dialog.connect("response", self._on_dialog_response, ratbagd_button)
-        dialog.present()
+        dialog.present(self.get_root())
 
     def _on_dialog_response(
         self,
@@ -188,7 +148,8 @@ class ButtonsPage(Gtk.ScrolledWindow):
                         if profile is self._profile:
                             continue
                         profile.buttons[index].special = dialog.mapping
-        dialog.destroy()
+                        profile.buttons[index].special = dialog.mapping
+        dialog.close()
 
     def _find_button_type(self, button_type: int) -> Optional[RatbagdButton]:
         for button in self._profile.buttons:

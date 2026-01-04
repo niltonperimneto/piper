@@ -1,6 +1,6 @@
 <interface>
   <!-- interface-name LedDialog.ui -->
-  <requires lib="gtk" version="4.21"/>
+  <requires lib="gtk" version="4.20"/>
   <requires lib="libadwaita" version="1.8"/>
   <object class="GtkAdjustment" id="adjustment_brightness">
     <property name="page-increment">10</property>
@@ -77,74 +77,53 @@
                 <child>
                   <object class="GtkStackPage">
                     <property name="child">
-                      <object class="GtkBox">
-                        <property name="halign">center</property>
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">20</property>
-                        <property name="valign">center</property>
+                      <object class="AdwPreferencesPage">
                         <child>
-                          <object class="GtkBox">
-                            <property name="orientation">vertical</property>
-                            <property name="spacing">6</property>
+                          <object class="AdwPreferencesGroup">
                             <child>
-                              <object class="GtkLabel">
-                                <property name="halign">start</property>
-                                <property name="label" translatable="yes">Brightness</property>
-                                <attributes>
-                                  <attribute name="weight" value="bold"/>
-                                </attributes>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkScale">
-                                <property name="adjustment">adjustment_brightness</property>
-                                <property name="digits">0</property>
-                                <property name="focusable">1</property>
-                                <property name="margin-end">12</property>
-                                <property name="margin-start">12</property>
-                                <property name="round-digits">0</property>
-                                <property name="tooltip-text" translatable="yes">Choose a brightness for the LED</property>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkBox">
-                            <property name="orientation">vertical</property>
-                            <property name="spacing">6</property>
-                            <child>
-                              <object class="GtkLabel">
-                                <property name="halign">start</property>
-                                <property name="label" translatable="yes">Effect Duration</property>
-                                <attributes>
-                                  <attribute name="weight" value="bold"/>
-                                </attributes>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkBox">
-                                <property name="margin-end">12</property>
-                                <property name="margin-start">12</property>
-                                <property name="spacing">10</property>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Brightness</property>
                                 <child>
                                   <object class="GtkScale">
-                                    <property name="adjustment">adjustment_effect_duration</property>
+                                    <property name="adjustment">adjustment_brightness</property>
                                     <property name="digits">0</property>
                                     <property name="focusable">1</property>
                                     <property name="hexpand">1</property>
                                     <property name="round-digits">0</property>
-                                    <property name="tooltip-text" translatable="yes">Choose an effect duration for the LED</property>
-                                    <signal name="change-value" handler="_on_change_value"/>
+                                    <property name="tooltip-text" translatable="yes">Choose a brightness for the LED</property>
+                                    <property name="valign">center</property>
+                                    <property name="width-request">150</property>
                                   </object>
                                 </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Effect Duration</property>
                                 <child>
-                                  <object class="GtkLabel">
-                                    <property name="halign">end</property>
-                                    <property name="justify">right</property>
-                                    <property name="label" translatable="yes">ms</property>
-                                    <style>
-                                      <class name="dim-label"/>
-                                    </style>
+                                  <object class="GtkBox">
+                                    <property name="spacing">10</property>
+                                    <child>
+                                      <object class="GtkScale">
+                                        <property name="adjustment">adjustment_effect_duration</property>
+                                        <property name="digits">0</property>
+                                        <property name="focusable">1</property>
+                                        <property name="hexpand">1</property>
+                                        <property name="round-digits">0</property>
+                                        <property name="tooltip-text" translatable="yes">Choose an effect duration for the LED</property>
+                                        <property name="valign">center</property>
+                                        <property name="width-request">150</property>
+                                        <signal name="change-value" handler="_on_change_value"/>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label" translatable="yes">ms</property>
+                                        <style>
+                                          <class name="dim-label"/>
+                                        </style>
+                                      </object>
+                                    </child>
                                   </object>
                                 </child>
                               </object>
@@ -160,94 +139,69 @@
                 <child>
                   <object class="GtkStackPage">
                     <property name="child">
-                      <object class="GtkBox">
-                        <property name="halign">center</property>
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">20</property>
-                        <property name="valign">center</property>
+                      <object class="AdwPreferencesPage">
                         <child>
-                          <object class="GtkBox">
-                            <property name="homogeneous">1</property>
+                          <object class="AdwPreferencesGroup">
                             <child>
-                              <object class="GtkColorButton" id="colorbutton">
-                                <property name="focusable">1</property>
-                                <property name="halign">end</property>
-                                <property name="receives-default">1</property>
-                                <property name="title" translatable="yes">Pick a Color for the LED</property>
-                                <property name="tooltip-text" translatable="yes">Choose a color for the LED</property>
-                                <property name="valign">center</property>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Color</property>
+                                <property name="activatable-widget">colorbutton</property>
+                                <child>
+                                  <object class="GtkColorButton" id="colorbutton">
+                                    <property name="focusable">1</property>
+                                    <property name="halign">end</property>
+                                    <property name="receives-default">1</property>
+                                    <property name="title" translatable="yes">Pick a Color for the LED</property>
+                                    <property name="tooltip-text" translatable="yes">Choose a color for the LED</property>
+                                    <property name="valign">center</property>
+                                  </object>
+                                </child>
                               </object>
                             </child>
                             <child>
-                              <object class="GtkLabel">
-                                <property name="halign">start</property>
-                                <property name="label" translatable="yes">Color</property>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkBox">
-                            <property name="orientation">vertical</property>
-                            <property name="spacing">6</property>
-                            <child>
-                              <object class="GtkLabel">
-                                <property name="halign">start</property>
-                                <property name="label" translatable="yes">Brightness</property>
-                                <attributes>
-                                  <attribute name="weight" value="bold"/>
-                                </attributes>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkScale">
-                                <property name="adjustment">adjustment_brightness</property>
-                                <property name="digits">0</property>
-                                <property name="focusable">1</property>
-                                <property name="margin-end">12</property>
-                                <property name="margin-start">12</property>
-                                <property name="tooltip-text" translatable="yes">Choose a brightness for the LED</property>
-                              </object>
-                            </child>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkBox">
-                            <property name="orientation">vertical</property>
-                            <property name="spacing">6</property>
-                            <child>
-                              <object class="GtkLabel">
-                                <property name="halign">start</property>
-                                <property name="label" translatable="yes">Effect Duration</property>
-                                <attributes>
-                                  <attribute name="weight" value="bold"/>
-                                </attributes>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkBox">
-                                <property name="margin-end">12</property>
-                                <property name="margin-start">12</property>
-                                <property name="spacing">10</property>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Brightness</property>
                                 <child>
                                   <object class="GtkScale">
-                                    <property name="adjustment">adjustment_effect_duration</property>
+                                    <property name="adjustment">adjustment_brightness</property>
                                     <property name="digits">0</property>
                                     <property name="focusable">1</property>
                                     <property name="hexpand">1</property>
                                     <property name="round-digits">0</property>
-                                    <property name="tooltip-text" translatable="yes">Choose an effect duration for the LED</property>
-                                    <signal name="change-value" handler="_on_change_value"/>
+                                    <property name="tooltip-text" translatable="yes">Choose a brightness for the LED</property>
+                                    <property name="valign">center</property>
+                                    <property name="width-request">150</property>
                                   </object>
                                 </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="AdwActionRow">
+                                <property name="title" translatable="yes">Effect Duration</property>
                                 <child>
-                                  <object class="GtkLabel">
-                                    <property name="halign">end</property>
-                                    <property name="justify">right</property>
-                                    <property name="label" translatable="yes">ms</property>
-                                    <style>
-                                      <class name="dim-label"/>
-                                    </style>
+                                  <object class="GtkBox">
+                                    <property name="spacing">10</property>
+                                    <child>
+                                      <object class="GtkScale">
+                                        <property name="adjustment">adjustment_effect_duration</property>
+                                        <property name="digits">0</property>
+                                        <property name="focusable">1</property>
+                                        <property name="hexpand">1</property>
+                                        <property name="round-digits">0</property>
+                                        <property name="tooltip-text" translatable="yes">Choose an effect duration for the LED</property>
+                                        <property name="valign">center</property>
+                                        <property name="width-request">150</property>
+                                        <signal name="change-value" handler="_on_change_value"/>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label" translatable="yes">ms</property>
+                                        <style>
+                                          <class name="dim-label"/>
+                                        </style>
+                                      </object>
+                                    </child>
                                   </object>
                                 </child>
                               </object>
@@ -292,9 +246,6 @@
         </property>
       </object>
     </property>
-    <action-widgets>
-      <action-widget response="cancel">cancel</action-widget>
-      <action-widget response="apply">apply</action-widget>
-    </action-widgets>
+
   </template>
 </interface>

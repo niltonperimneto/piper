@@ -70,7 +70,6 @@ class Window(Adw.ApplicationWindow):
         welcome_perspective: WelcomePerspective = self._get_child("welcome_perspective")  # type: ignore
         welcome_perspective.connect("device-selected", self._on_device_selected)
 
-        welcome_perspective.connect("device-selected", self._on_device_selected)
 
         self._setup_actions()
 
@@ -98,6 +97,37 @@ class Window(Adw.ApplicationWindow):
         action = Gio.SimpleAction.new("about", None)
         action.connect("activate", self._on_about_action)
         self.add_action(action)
+        
+        # Quit Action
+        action = Gio.SimpleAction.new("quit", None)
+        action.connect("activate", lambda *_: self.close())
+        self.add_action(action)
+
+        # Shortcuts
+        controller = Gtk.ShortcutController()
+        controller.set_scope(Gtk.ShortcutScope.GLOBAL)
+        self.add_controller(controller)
+
+        # Ctrl+Q -> Quit
+        shortcut = Gtk.Shortcut(
+            trigger=Gtk.ShortcutTrigger.parse_string("<Control>q"),
+            action=Gtk.NamedAction.new("win.quit")
+        )
+        controller.add_shortcut(shortcut)
+
+        # Ctrl+, -> Preferences (Advanced)
+        shortcut = Gtk.Shortcut(
+            trigger=Gtk.ShortcutTrigger.parse_string("<Control>comma"),
+            action=Gtk.NamedAction.new("win.advanced_settings")
+        )
+        controller.add_shortcut(shortcut)
+        
+        # F1 -> About (Common pattern)
+        shortcut = Gtk.Shortcut(
+            trigger=Gtk.ShortcutTrigger.parse_string("F1"),
+            action=Gtk.NamedAction.new("win.about")
+        )
+        controller.add_shortcut(shortcut)
 
     def do_close_request(self) -> bool:
         if self._closing:
@@ -223,6 +253,7 @@ class Window(Adw.ApplicationWindow):
         welcome_perspective.set_devices(devices)
 
         self.stack_perspectives.set_visible_child_name(welcome_perspective.name)
+        self._reset_window_size()
 
     def _present_mouse_perspective(self, device: RatbagdDevice) -> None:
         # Present the mouse configuration perspective for the given device.
@@ -258,9 +289,14 @@ class Window(Adw.ApplicationWindow):
         error_perspective.set_detail(detail)
 
         self.stack_perspectives.set_visible_child_name(error_perspective.name)
+        self._reset_window_size()
 
     def _on_device_selected(self, perspective, device: RatbagdDevice) -> None:
         self._present_mouse_perspective(device)
+
+    def _reset_window_size(self) -> None:
+        """Resets the window to its default minimum size."""
+        self.set_default_size(1000, 720)
 
     def _get_child(self, name: str) -> Gtk.Widget:
         child = self.stack_perspectives.get_child_by_name(name)

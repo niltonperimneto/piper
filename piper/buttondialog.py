@@ -10,18 +10,15 @@ from .ratbagd import RatbagdButton, RatbagdMacro, RatbagDeviceType
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GObject, Gtk  # noqa
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GObject, Gtk  # noqa
 
 
-@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonRow.ui")
-class ButtonRow(Gtk.ListBoxRow):
-    """A Gtk.ListBoxRow subclass to implement the rows that show up in the
-    ButtonDialog's Gtk.ListBox. It doesn't do much besides moving UI code into a
-    .ui file."""
+class ButtonRow(Adw.ActionRow):
+    """A Adw.ActionRow subclass to implement the rows that show up in the
+    ButtonDialog's Gtk.ListBox."""
 
     __gtype_name__ = "ButtonRow"
-
-    description_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self,
@@ -32,36 +29,33 @@ class ButtonRow(Gtk.ListBoxRow):
         *args,
         **kwargs,
     ) -> None:
-        """Instantiates a new ButtonRow.
-
-        @param description The text to display in the row, as str.
-        @param section The section this row belongs to, as str.
-        @param action_type The type of this row's mapping, as one of
-                           RatbagdButton.ActionType.*.
-        @param value The value to set when this row is activated. The type needs
-                     to match the action_type, e.g. for it should be int for
-                     RatbagdButton.ActionType.BUTTON.
-        """
-        Gtk.ListBoxRow.__init__(self, *args, **kwargs)
+        """Instantiates a new ButtonRow."""
+        super().__init__(*args, **kwargs)
         self._section = section
         self._action_type = action_type
         self._value = value
 
-        self.description_label.set_text(description)
+        self.set_title(description)
+        self.set_activatable(True)
 
     @GObject.Property
     def description(self) -> str:
-        return self.description_label.get_text()
+        return self.get_title()
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonDialog.ui")
-class ButtonDialog(Gtk.Dialog):
-    """A Gtk.Dialog subclass to implement the dialog that shows the
+class ButtonDialog(Adw.Dialog):
+    """A Adw.Dialog subclass to implement the dialog that shows the
     configuration options for button mappings."""
 
     __gtype_name__ = "ButtonDialog"
     
+    __gsignals__ = {
+        "response": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+    }
+    
     cancel: Gtk.Button = Gtk.Template.Child() # type: ignore
+    apply: Gtk.Button = Gtk.Template.Child() # type: ignore
 
     LEFT_HANDED_MODE = -1000
     RIGHT_HANDED_MODE = -1001
@@ -69,15 +63,12 @@ class ButtonDialog(Gtk.Dialog):
     # Gdk uses an offset of 8 from the keycodes defined in linux/input.h.
     _XORG_KEYCODE_OFFSET = 8
 
-    empty_search_placeholder: Gtk.Box = Gtk.Template.Child()  # type: ignore
     label_keystroke: Gtk.Label = Gtk.Template.Child()  # type: ignore
     label_preview: Gtk.Label = Gtk.Template.Child()  # type: ignore
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
     radio_left_handed: Gtk.CheckButton = Gtk.Template.Child()  # type: ignore
     radio_right_handed: Gtk.CheckButton = Gtk.Template.Child()  # type: ignore
-    row_keystroke: Gtk.ListBoxRow = Gtk.Template.Child()  # type: ignore
-    row_keystroke_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
-    search_bar: Gtk.SearchBar = Gtk.Template.Child()  # type: ignore
+    row_keystroke: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
     search_entry: Gtk.SearchEntry = Gtk.Template.Child()  # type: ignore
     stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
 
@@ -95,8 +86,13 @@ class ButtonDialog(Gtk.Dialog):
         @param buttons The buttons on this device, as [ratbagd.RatbagdButton].
         @param devicetype The type of this device, as ratbagd.RatbagDeviceType.
         """
-    # ... init ...
-        Gtk.Dialog.__init__(self, *args, **kwargs)
+        if "transient_for" in kwargs:
+             # AdwDialog doesn't take transient_for in __init__
+             del kwargs["transient_for"]
+
+        super().__init__(*args, **kwargs)
+        self.init_template()
+        
         self._current_macro: Optional[RatbagdMacro] = None
         self._button = ratbagd_button
         self._device_type = device_type
@@ -108,9 +104,6 @@ class ButtonDialog(Gtk.Dialog):
         key_controller.connect("key-pressed", self._on_key_pressed)
         key_controller.connect("key-released", self._on_key_released)
         self.add_controller(key_controller)
-        
-        # Search bar key capture
-        self.search_bar.set_key_capture_widget(self)
 
         if self._action_type == RatbagdButton.ActionType.NONE:
             self._mapping = None
@@ -125,8 +118,9 @@ class ButtonDialog(Gtk.Dialog):
         else:
             self._mapping = -1
 
-        self.cancel.connect("clicked", lambda _: self.close())
-
+        self.cancel.connect("clicked", lambda _: self.emit("response", Gtk.ResponseType.CANCEL))
+        
+        # Initialize UI
         self._init_ui(buttons)
 
     def _init_ui(self, buttons: List[RatbagdButton]) -> None:
@@ -139,7 +133,7 @@ class ButtonDialog(Gtk.Dialog):
         # Shows the listbox to swap the primary buttons.
         self.stack.set_visible_child_name("handedness")
         self.stack.set_visible_child_name("handedness")
-        self.radio_left_handed.set_group(self.radio_right_handed)
+        self.stack.set_visible_child_name("handedness")
 
         if (
             self._button.index == 0
@@ -269,18 +263,21 @@ class ButtonDialog(Gtk.Dialog):
             row.set_header(None)
             return
 
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        # Custom header setup without separators for a cleaner look
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         if before is not None:
-            box.set_margin_top(18)
+             # Add some spacing between sections
+            box.set_margin_top(6)
+            box.set_margin_bottom(6)
         else:
             box.set_margin_top(6)
+            box.set_margin_bottom(6)
 
         markup = f"<b>{row._section}</b>"
-        label = Gtk.Label(label=markup, use_markup=True, xalign=0.0, margin_start=6)
+        label = Gtk.Label(label=markup, use_markup=True, xalign=0.0, margin_start=12)
         label.add_css_class("dim-label")
 
         box.append(label)
-        box.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
         row.set_header(box)
 
     # ... skipping ...
@@ -396,7 +393,7 @@ class ButtonDialog(Gtk.Dialog):
             assert self._current_macro is not None
             self._current_macro.accept()
         
-        self.close()
+        self.emit("response", Gtk.ResponseType.APPLY)
 
     @Gtk.Template.Callback("_on_primary_mode_toggled")
     def _on_primary_mode_toggled(self, toggle: Gtk.CheckButton) -> None:

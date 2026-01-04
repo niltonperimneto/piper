@@ -7,15 +7,20 @@ from .ratbagd import RatbagdLed
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GObject, Gtk  # noqa
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GObject, Gtk  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/LedDialog.ui")
-class LedDialog(Gtk.Dialog):
-    """A Gtk.Dialog subclass to implement the dialog that shows the
+class LedDialog(Adw.Window):
+    """A Adw.Window subclass to implement the dialog that shows the
     configuration options for the LED effects."""
 
     __gtype_name__ = "LedDialog"
+    
+    __gsignals__ = {
+        "response": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+    }
 
     adjustment_brightness: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
     adjustment_effect_duration: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
@@ -23,14 +28,18 @@ class LedDialog(Gtk.Dialog):
     colorchooser: Gtk.ColorChooserWidget = Gtk.Template.Child()  # type: ignore
     led_off_image: Gtk.Image = Gtk.Template.Child()  # type: ignore
     stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
-    titlebar: Gtk.HeaderBar = Gtk.Template.Child()  # type: ignore
+    titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
+    cancel: Gtk.Button = Gtk.Template.Child() # type: ignore
+    apply: Gtk.Button = Gtk.Template.Child() # type: ignore
 
     def __init__(self, ratbagd_led: RatbagdLed, *args, **kwargs) -> None:
         """Instantiates a new LedDialog.
 
         @param ratbagd_led The LED to configure, as ratbagd.RatbagdLed.
         """
-        Gtk.Dialog.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
+        self.init_template()
+        
         self._led = ratbagd_led
         self._modes = {
             "solid": RatbagdLed.Mode.ON,
@@ -39,8 +48,15 @@ class LedDialog(Gtk.Dialog):
             "off": RatbagdLed.Mode.OFF,
         }
 
+        # Connect HeaderBar buttons to response signal
+        self.cancel.connect("clicked", lambda _: self.emit("response", Gtk.ResponseType.CANCEL))
+        self.apply.connect("clicked", lambda _: self.emit("response", Gtk.ResponseType.APPLY))
 
-        self.set_titlebar(self.titlebar)
+        # AdwWindow doesn't need set_titlebar if template handles it (ToolbarView)
+        # But this code manually set it? The UI file has AdwToolbarView.
+        # Line 43 of original was self.set_titlebar(self.titlebar). 
+        # With AdwWindow and AdwToolbarView, this is not needed and might error.
+
 
         mode = self._led.mode
         for k, v in self._modes.items():

@@ -52,7 +52,7 @@ if enable_runtime_dependency_checks
         'gi',
     ]
 
-    dependency('pygobject-3.0', version: '>= 3.48.0', required: true)
+    dependency('gtk4', version: '>= 4.0.0', required: true)
 else
     # external python modules that are required for building piper
     python_modules = ['lxml']

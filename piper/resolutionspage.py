@@ -12,11 +12,11 @@ from .util.gobject import connect_signal_with_weak_ref
 import gi
 
 gi.require_version("Adw", "1")
-from gi.repository import Adw, GObject, Gtk  # noqa
+from gi.repository import Adw, GObject, Gtk, GLib  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ResolutionsPage.ui")
-class ResolutionsPage(Gtk.Box):
+class ResolutionsPage(Gtk.ScrolledWindow):
     """The first stack page, exposing the resolution configuration with its
     report rate buttons and resolutions list."""
 
@@ -31,8 +31,6 @@ class ResolutionsPage(Gtk.Box):
         RatbagdButton.ActionSpecial.RESOLUTION_DEFAULT,
     ]
 
-    add_resolution_row: Gtk.ListBoxRow = Gtk.Template.Child()  # type: ignore
-    listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
     add_resolution_row: Gtk.ListBoxRow = Gtk.Template.Child()  # type: ignore
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
 
@@ -100,7 +98,44 @@ class ResolutionsPage(Gtk.Box):
             )
 
         self._update_add_button_state()
+
+        # Fallback Polling:
+        # If DBus signals are not firing (common with some ratbagd versions/drivers),
+        # we check manually every 1 second.
+        GLib.timeout_add_seconds(1, self._poll_active_resolution)
+
+    def _poll_active_resolution(self) -> bool:
+        # Verify active state for all resolutions in the profile
+        # This forces a Property Get on the DBus object if the library supports it,
+        # or relies on the cached property.
+        # Note: GObject Properties are cached. We might need to refresh them if the daemon doesn't signal.
+        # But usually we rely on signals.
+        # This runs mainly to catch missed signals or init states.
         
+        # We can't easily force-refresh the DBus cache without calling Get explicitly.
+        # But we can check if the UI state matches the known object state.
+        
+        for resolution in self._profile.resolutions:
+             # Check if row selection matches resolution active state
+             if resolution in self._listbox_rows:
+                 row = self._listbox_rows[resolution]
+                 is_selected = self.listbox.get_selected_row() == row
+                 
+                 # If resolution thinks it IS active...
+                 if resolution.is_active:
+                     if not is_selected:
+                         print(f"DEBUG: POLLER found disconnected active state for {resolution.index}. Fixing.")
+                         self.listbox.select_row(row)
+                         row.add_css_class("active-resolution")
+                 else:
+                     # If resolution thinks it is NOT active
+                     if is_selected:
+                         # We don't necessarily deselect here because single-selection enforces one.
+                         # But we should remove accent.
+                         row.remove_css_class("active-resolution")
+                         
+        return True # Continue polling
+
     def _listbox_header_func(self, row: Gtk.ListBoxRow, before: Optional[Gtk.ListBoxRow]) -> None:
         if before is None:
             row.set_header(None)

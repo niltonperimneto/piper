@@ -40,15 +40,17 @@ class LedsPage(Gtk.ScrolledWindow):
             row = Adw.ActionRow()
             label = _(RatbagdLed.LED_DESCRIPTION[led.mode])
             row.set_title(_("LED {}").format(led.index + 1))
+            row.set_activatable(True)
             row.set_subtitle(label)
             
             self.leds_group.add(row)
 
-            configure_btn = Gtk.Button(icon_name="emblem-system-symbolic")
-            configure_btn.set_valign(Gtk.Align.CENTER)
-            configure_btn.connect("clicked", self._on_configure_clicked, led)
-            row.add_suffix(configure_btn)
-            row.set_activatable_widget(configure_btn)
+            # Configure button - Removed in favor of row activation
+            # Add a navigation arrow to indicate interaction
+            arrow = Gtk.Image(icon_name="go-next-symbolic")
+            row.add_suffix(arrow)
+            
+            row.connect("activated", self._on_configure_clicked, led)
 
             connect_signal_with_weak_ref(
                 self, led, "notify::mode", self._update_row_subtitle_cb, row

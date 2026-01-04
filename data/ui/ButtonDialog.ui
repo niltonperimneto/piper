@@ -1,12 +1,10 @@
 <interface>
   <!-- interface-name ButtonDialog.ui -->
-  <requires lib="gtk" version="4.21"/>
+  <requires lib="gtk" version="4.20"/>
   <requires lib="libadwaita" version="1.8"/>
-  <template class="ButtonDialog" parent="AdwWindow">
-    <property name="height-request">400</property>
-    <property name="modal">1</property>
-    <property name="width-request">650</property>
-    <property name="content">
+  <template class="ButtonDialog" parent="AdwDialog">
+    <property name="presentation-mode">floating</property>
+    <property name="child">
       <object class="AdwToolbarView">
         <child type="top">
           <object class="AdwHeaderBar" id="titlebar">
@@ -29,194 +27,148 @@
           </object>
         </child>
         <property name="content">
-          <object class="GtkBox">
-            <property name="margin-bottom">12</property>
-            <property name="margin-end">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-top">12</property>
-            <property name="orientation">vertical</property>
-            <property name="spacing">12</property>
+          <object class="AdwPreferencesPage">
             <child>
-              <object class="GtkStack" id="stack">
-                <property name="vexpand">1</property>
+              <object class="AdwPreferencesGroup">
                 <child>
-                  <object class="GtkStackPage">
-                    <property name="child">
-                      <object class="GtkScrolledWindow">
+                  <object class="GtkStack" id="stack">
+                    <property name="vexpand">True</property>
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">overview</property>
                         <property name="child">
-                          <object class="GtkViewport">
-                            <property name="child">
-                              <object class="GtkBox">
-                                <property name="orientation">vertical</property>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">12</property>
+                            <child>
+                              <object class="GtkSearchEntry" id="search_entry">
+                                <property name="placeholder-text" translatable="yes">Search button mapping...</property>
+                                <property name="hexpand">True</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkListBox" id="listbox">
+                                <property name="vexpand">True</property>
+                                <property name="selection-mode">none</property>
+                                <property name="show-separators">True</property>
+                                <signal name="row-activated" handler="_on_row_activated"/>
+                                <style>
+                                  <class name="boxed-list"/>
+                                </style>
                                 <child>
-                                  <object class="GtkSearchBar" id="search_bar">
-                                    <property name="child">
-                                      <object class="GtkSearchEntry" id="search_entry">
-                                        <property name="focusable">1</property>
-                                      </object>
-                                    </property>
-                                    <property name="hexpand">1</property>
-                                    <property name="tooltip-text" translatable="yes">Search for a button mapping</property>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkListBox" id="listbox">
-                                    <property name="vexpand">1</property>
-                                    <property name="width-request">250</property>
-                                    <signal name="row-activated" handler="_on_row_activated"/>
+                                  <object class="AdwActionRow" id="row_keystroke">
+                                    <property name="title" translatable="yes">Send keystroke</property>
+                                    <property name="subtitle" translatable="yes">Capture a macro for this button</property>
+                                    <property name="activatable">True</property>
                                     <child>
-                                      <object class="GtkListBoxRow" id="row_keystroke">
-                                        <property name="child">
-                                          <object class="GtkBox">
-                                            <property name="margin-bottom">4</property>
-                                            <property name="margin-end">6</property>
-                                            <property name="margin-start">6</property>
-                                            <property name="margin-top">4</property>
-                                            <child>
-                                              <object class="GtkLabel" id="row_keystroke_label">
-                                                <property name="halign">start</property>
-                                                <property name="hexpand">1</property>
-                                                <property name="label" translatable="yes">Send keystroke</property>
-                                              </object>
-                                            </child>
-                                            <child>
-                                              <object class="GtkLabel" id="label_keystroke">
-                                                <property name="label" translatable="yes">None</property>
-                                                <property name="margin-start">10</property>
-                                                <property name="max-width-chars">50</property>
-                                                <property name="tooltip-text" translatable="yes">The currently set macro</property>
-                                                <property name="wrap">1</property>
-                                                <attributes>
-                                                  <attribute name="weight" value="bold"/>
-                                                </attributes>
-                                                <style>
-                                                  <class name="dim-label"/>
-                                                </style>
-                                              </object>
-                                            </child>
-                                          </object>
-                                        </property>
-                                        <property name="focusable">1</property>
-                                        <property name="tooltip-text" translatable="yes">Capture a macro for this button</property>
+                                      <object class="GtkLabel" id="label_keystroke">
+                                        <property name="label" translatable="yes">None</property>
+                                        <property name="valign">center</property>
+                                        <style>
+                                          <class name="dim-label"/>
+                                        </style>
                                       </object>
                                     </child>
                                   </object>
                                 </child>
                               </object>
-                            </property>
+                            </child>
                           </object>
                         </property>
-                        <property name="focusable">1</property>
-                        <property name="max-content-height">250</property>
-                        <property name="min-content-height">250</property>
-                        <property name="propagate-natural-height">1</property>
-                        <property name="propagate-natural-width">1</property>
-                        <property name="vexpand">1</property>
                       </object>
-                    </property>
-                    <property name="name">overview</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkStackPage">
-                    <property name="child">
-                      <object class="GtkBox">
-                        <property name="halign">center</property>
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">18</property>
-                        <property name="valign">center</property>
-                        <child>
-                          <object class="GtkLabel">
-                            <property name="justify">center</property>
-                            <property name="label" translatable="yes">Enter a new key sequence for the macro.</property>
-                            <property name="max-width-chars">20</property>
-                            <property name="width-chars">15</property>
-                            <property name="wrap">1</property>
-                            <property name="wrap-mode">word-char</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel" id="label_preview">
-                            <property name="justify">center</property>
-                            <property name="label" translatable="yes">None</property>
-                            <property name="max-width-chars">30</property>
-                            <property name="wrap">1</property>
-                            <attributes>
-                              <attribute name="weight" value="bold"/>
-                            </attributes>
-                            <style>
-                              <class name="dim-label"/>
-                            </style>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkImage">
-                            <property name="resource">/org/freedesktop/Piper/enter-keyboard-shortcut.svg</property>
-                          </object>
-                        </child>
-                      </object>
-                    </property>
-                    <property name="name">capture</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkStackPage">
-                    <property name="child">
-                      <object class="GtkBox">
-                        <property name="halign">center</property>
-                        <property name="orientation">vertical</property>
-                        <property name="spacing">18</property>
-                        <property name="valign">center</property>
-                        <child>
-                          <object class="GtkLabel">
-                            <property name="justify">center</property>
-                            <property name="label" translatable="yes">Set the device’s handedness.</property>
-                            <property name="max-width-chars">20</property>
-                            <property name="width-chars">15</property>
-                            <property name="wrap">1</property>
-                            <property name="wrap-mode">word-char</property>
-                          </object>
-                        </child>
-                        <child>
-                          <object class="GtkLabel">
-                            <property name="justify">center</property>
-                            <property name="label" translatable="yes">This allows you to swap the order of the primary mouse buttons. In left-handed mode, the physical left mouse button generates a right mouse click and vice versa.</property>
-                            <property name="max-width-chars">60</property>
-                            <property name="wrap">1</property>
-                          </object>
-                        </child>
-                        <child>
+                    </child>
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">capture</property>
+                        <property name="child">
                           <object class="GtkBox">
-                            <property name="homogeneous">1</property>
+                            <property name="halign">center</property>
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">18</property>
+                            <property name="valign">center</property>
+                            <property name="margin-top">24</property>
+                            <property name="margin-bottom">24</property>
                             <child>
-                              <object class="GtkCheckButton" id="radio_left_handed">
-                                <property name="active">1</property>
-                                <property name="focusable">1</property>
-                                <property name="height-request">35</property>
-                                <property name="hexpand">1</property>
-                                <property name="label" translatable="yes">Left Handed</property>
-                                <property name="tooltip-text" translatable="yes">The left mouse button generates a left mouse click</property>
-                                <signal name="toggled" handler="_on_primary_mode_toggled"/>
+                              <object class="GtkLabel">
+                                <property name="justify">center</property>
+                                <property name="label" translatable="yes">Enter a new key sequence for the macro.</property>
+                                <property name="wrap">True</property>
+                                <property name="wrap-mode">word-char</property>
+                                <property name="max-width-chars">30</property>
                               </object>
                             </child>
                             <child>
-                              <object class="GtkCheckButton" id="radio_right_handed">
-                                <property name="focusable">1</property>
-                                <property name="height-request">35</property>
-                                <property name="hexpand">1</property>
-                                <property name="label" translatable="yes">Right Handed</property>
-                                <property name="tooltip-text" translatable="yes">The left mouse button generates a right mouse click</property>
-                                <signal name="toggled" handler="_on_primary_mode_toggled"/>
+                              <object class="GtkLabel" id="label_preview">
+                                <property name="justify">center</property>
+                                <property name="label" translatable="yes">None</property>
+                                <property name="wrap">True</property>
+                                <style>
+                                  <class name="title-2"/>
+                                </style>
                               </object>
                             </child>
-                            <style>
-                              <class name="linked"/>
-                            </style>
+                            <child>
+                              <object class="GtkImage">
+                                <property name="resource">/org/freedesktop/Piper/enter-keyboard-shortcut.svg</property>
+                                <property name="pixel-size">128</property>
+                              </object>
+                            </child>
                           </object>
-                        </child>
+                        </property>
                       </object>
-                    </property>
-                    <property name="name">handedness</property>
+                    </child>
+                    <child>
+                      <object class="GtkStackPage">
+                        <property name="name">handedness</property>
+                        <property name="child">
+                          <object class="GtkBox">
+                            <property name="halign">center</property>
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">18</property>
+                            <property name="valign">center</property>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="justify">center</property>
+                                <property name="label" translatable="yes">Set the device’s handedness.</property>
+                                <style>
+                                  <class name="title-2"/>
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="justify">center</property>
+                                <property name="label" translatable="yes">This allows you to swap the order of the primary mouse buttons.</property>
+                                <property name="wrap">True</property>
+                                <property name="max-width-chars">40</property>
+                                <style>
+                                  <class name="dim-label"/>
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="halign">center</property>
+                                <property name="spacing">12</property>
+                                <child>
+                                  <object class="GtkCheckButton" id="radio_left_handed">
+                                    <property name="label" translatable="yes">Left Handed</property>
+                                    <signal name="toggled" handler="_on_primary_mode_toggled"/>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkCheckButton" id="radio_right_handed">
+                                    <property name="label" translatable="yes">Right Handed</property>
+                                    <signal name="toggled" handler="_on_primary_mode_toggled"/>
+                                    <property name="group">radio_left_handed</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
@@ -226,40 +178,4 @@
       </object>
     </property>
   </template>
-  <object class="GtkBox" id="empty_search_placeholder">
-    <property name="hexpand">1</property>
-    <property name="margin-bottom">18</property>
-    <property name="margin-end">18</property>
-    <property name="margin-start">18</property>
-    <property name="margin-top">18</property>
-    <property name="orientation">vertical</property>
-    <property name="spacing">6</property>
-    <property name="vexpand">1</property>
-    <child>
-      <object class="GtkImage">
-        <property name="icon-name">edit-find-symbolic</property>
-        <property name="pixel-size">72</property>
-        <style>
-          <class name="dim-label"/>
-        </style>
-      </object>
-    </child>
-    <child>
-      <object class="GtkLabel">
-        <property name="label" translatable="yes">No button mapping found</property>
-        <attributes>
-          <attribute name="weight" value="bold"/>
-          <attribute name="scale" value="1.4399999999999999"/>
-        </attributes>
-      </object>
-    </child>
-    <child>
-      <object class="GtkLabel">
-        <property name="label" translatable="yes">Try a different search</property>
-        <style>
-          <class name="dim-label"/>
-        </style>
-      </object>
-    </child>
-  </object>
 </interface>
