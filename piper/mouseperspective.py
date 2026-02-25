@@ -195,7 +195,7 @@ class MousePerspective(Gtk.Box):
         # TODO: preserve the active tab.
         self._set_profile(profile)
 
-    def _on_view_stack_notify_visible_child(self, stack: Adw.ViewStack, pspec: GObject.ParamSpec) -> None:
+    def _on_view_stack_notify_visible_child(self, stack: Adw.ViewStack, _pspec: GObject.ParamSpec) -> None:
         visible_child = stack.get_visible_child()
         self._update_mousemap_for_page(visible_child)
         self._update_sidebar_state(visible_child)

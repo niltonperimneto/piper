@@ -169,7 +169,7 @@ class ResolutionsPage(Gtk.ScrolledWindow):
         self.listbox.insert(row, index)
         self._listbox_rows[resolution] = row
     
-    def _on_resolution_notify_disabled(self, resolution: RatbagdResolution, pspec: GObject.ParamSpec) -> None:
+    def _on_resolution_notify_disabled(self, resolution: RatbagdResolution, _pspec: GObject.ParamSpec) -> None:
         if resolution.is_disabled:
             # Remove row
             if resolution in self._listbox_rows:

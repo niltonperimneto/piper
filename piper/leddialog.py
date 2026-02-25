@@ -12,12 +12,12 @@ from gi.repository import Adw, Gdk, GObject, Gtk  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/LedDialog.ui")
-class LedDialog(Adw.Window):
-    """A Adw.Window subclass to implement the dialog that shows the
+class LedDialog(Adw.Dialog):
+    """An Adw.Dialog subclass to implement the dialog that shows the
     configuration options for the LED effects."""
 
     __gtype_name__ = "LedDialog"
-    
+
     __gsignals__ = {
         "response": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
@@ -29,8 +29,8 @@ class LedDialog(Adw.Window):
     led_off_image: Gtk.Image = Gtk.Template.Child()  # type: ignore
     stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
     titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
-    cancel: Gtk.Button = Gtk.Template.Child() # type: ignore
-    apply: Gtk.Button = Gtk.Template.Child() # type: ignore
+    cancel: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    apply: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, ratbagd_led: RatbagdLed, *args, **kwargs) -> None:
         """Instantiates a new LedDialog.
@@ -39,7 +39,7 @@ class LedDialog(Adw.Window):
         """
         super().__init__(*args, **kwargs)
         self.init_template()
-        
+
         self._led = ratbagd_led
         self._modes = {
             "solid": RatbagdLed.Mode.ON,
@@ -49,14 +49,12 @@ class LedDialog(Adw.Window):
         }
 
         # Connect HeaderBar buttons to response signal
-        self.cancel.connect("clicked", lambda _: self.emit("response", Gtk.ResponseType.CANCEL))
-        self.apply.connect("clicked", lambda _: self.emit("response", Gtk.ResponseType.APPLY))
-
-        # AdwWindow doesn't need set_titlebar if template handles it (ToolbarView)
-        # But this code manually set it? The UI file has AdwToolbarView.
-        # Line 43 of original was self.set_titlebar(self.titlebar). 
-        # With AdwWindow and AdwToolbarView, this is not needed and might error.
-
+        self.cancel.connect(
+            "clicked", lambda _: self.emit("response", Gtk.ResponseType.CANCEL)
+        )
+        self.apply.connect(
+            "clicked", lambda _: self.emit("response", Gtk.ResponseType.APPLY)
+        )
 
         mode = self._led.mode
         for k, v in self._modes.items():
@@ -72,7 +70,6 @@ class LedDialog(Adw.Window):
         self.adjustment_brightness.set_value(self._led.brightness)
         self.adjustment_effect_duration.set_value(self._led.effect_duration)
 
-
         self.led_off_image.add_css_class("led-off-image")
         sp = Gtk.CssProvider()
         sp.load_from_data(b".led-off-image { background: #565854}")
@@ -84,7 +81,7 @@ class LedDialog(Adw.Window):
 
     @Gtk.Template.Callback("_on_change_value")
     def _on_change_value(
-        self, scale: Gtk.Scale, scroll: Gtk.ScrollType, value: float
+        self, scale: Gtk.Scale, _scroll: Gtk.ScrollType, value: float
     ) -> bool:
         # Work around the Gtk.Scale not snapping to its step increment.
         step = scale.get_adjustment().get_step_increment()

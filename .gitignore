@@ -46,3 +46,6 @@ piper/__pycache__/ratbagd.cpython-313.pyc
 piper/__pycache__/resolutionrow.cpython-313.pyc
 piper/__pycache__/resolutionspage.cpython-313.pyc
 piper/__pycache__/window.cpython-313.pyc
+vulture_out.txt
+pylint_out.txt
+ruff_out.txt

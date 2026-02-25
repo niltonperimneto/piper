@@ -75,7 +75,7 @@ class AdvancedPage(Gtk.Box):
 
 
     def _on_profile_debounce_time_changed(
-        self, profile: RatbagdProfile, pspec: Optional[GObject.ParamSpec]
+        self, profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
         self._update_widget_debounce_time()
 
@@ -89,7 +89,7 @@ class AdvancedPage(Gtk.Box):
             else:
                 self.debounce.set_selected(0)
 
-    def _on_debounce_combo_changed(self, row: Adw.ComboRow, pspec: GObject.ParamSpec) -> None:
+    def _on_debounce_combo_changed(self, row: Adw.ComboRow, _pspec: GObject.ParamSpec) -> None:
         idx = row.get_selected()
         if idx == -1: return 
         
@@ -108,7 +108,7 @@ class AdvancedPage(Gtk.Box):
             profile.angle_snapping = 1 if state else 0
 
     def _on_profile_angle_snapping_changed(
-        self, profile: RatbagdProfile, pspec: Optional[GObject.ParamSpec]
+        self, profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
         self._update_widget_angle_snapping()
 

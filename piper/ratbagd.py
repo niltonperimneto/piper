@@ -181,11 +181,11 @@ class _RatbagdDBus(GObject.GObject):
         self._proxy.connect("g-properties-changed", self._on_properties_changed)
         self._proxy.connect("g-signal", self._on_signal_received)
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         # Implement this in derived classes to respond to property changes.
         pass
 
-    def _on_signal_received(self, proxy, sender_name, signal_name, parameters):
+    def _on_signal_received(self, _proxy, _sender_name, signal_name, parameters):
         # Implement this in derived classes to respond to signals.
         pass
 
@@ -296,7 +296,7 @@ class Ratbagd(_RatbagdDBus):
     def _on_name_owner_changed(self, *kwargs):
         self.emit("daemon-disappeared")
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             new_device_object_paths = changed_props["Devices"]
         except KeyError:
@@ -363,11 +363,11 @@ class RatbagdDevice(_RatbagdDBus):
         # Use a SHA1 of our object path as our device's ID
         self._id = hashlib.sha1(object_path.encode("utf-8")).hexdigest()
 
-    def _on_signal_received(self, proxy, sender_name, signal_name, parameters):
+    def _on_signal_received(self, _proxy, _sender_name, signal_name, parameters):
         if signal_name == "Resync":
             self.emit("resync")
 
-    def _on_active_profile_changed(self, profile, pspec):
+    def _on_active_profile_changed(self, profile, _pspec):
         if profile.is_active:
             self.emit("active-profile-changed", self._profiles[profile.index])
 
@@ -465,12 +465,12 @@ class RatbagdProfile(_RatbagdDBus):
         for obj in objects:
             obj.connect("notify", self._on_obj_notify)
 
-    def _on_obj_notify(self, obj: GObject.GObject, pspec: Optional[GObject.ParamSpec]):
+    def _on_obj_notify(self, _obj: GObject.GObject, _pspec: Optional[GObject.ParamSpec]):
         if not self._dirty:
             self._dirty = True
             self.notify("dirty")
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             angle_snapping = changed_props["AngleSnapping"]
         except KeyError:
@@ -687,7 +687,7 @@ class RatbagdResolution(_RatbagdDBus):
             self._get_dbus_property_nonnull("Resolution")
         )
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             resolution = self._convert_resolution_from_dbus(changed_props["Resolution"])
         except KeyError:
@@ -891,7 +891,7 @@ class RatbagdButton(_RatbagdDBus):
     def __init__(self, object_path):
         super().__init__("Button", object_path)
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         if "Mapping" in changed_props.keys():
             self.notify("action-type")
 
@@ -994,7 +994,7 @@ class RatbagdButton(_RatbagdDBus):
 
     @GObject.Property
     def disabled(self):
-        type, unused = self._mapping()
+        type, _unused = self._mapping()
         return type == RatbagdButton.ActionType.NONE
 
     def disable(self):
@@ -1195,7 +1195,7 @@ class RatbagdLed(_RatbagdDBus):
         """
         self._set_dbus_property("Brightness", "u", brightness)
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             brightness = changed_props["Brightness"]
         except KeyError:

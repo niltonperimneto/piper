@@ -13,7 +13,7 @@ if gtk_version < (4, 0):
     sys.exit(1)
 
 import sys, os; sys.path.insert(0, os.path.abspath('.'))
-resource = Gio.resource_load(os.path.join('/home/niltonpneto/piper', 'piper.gresource'))
+resource = Gio.resource_load(os.path.join('/home/niltonperimneto/piper', 'piper.gresource'))
 Gio.Resource._register(resource)
 
 

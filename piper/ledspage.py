@@ -72,12 +72,12 @@ class LedsPage(Gtk.ScrolledWindow):
             mousemap.add(button, f"#led{led.index}")
             self._sizegroup.add_widget(button)
 
-    def _update_row_subtitle_cb(self, led, pspec, row):
+    def _update_row_subtitle_cb(self, led, _pspec, row):
         mode = _(RatbagdLed.LED_DESCRIPTION[led.mode])
         row.set_subtitle(mode)
 
     def _on_led_mode_changed(
-        self, led: RatbagdLed, pspec: Optional[GObject.ParamSpec], button: OptionButton
+        self, led: RatbagdLed, _pspec: Optional[GObject.ParamSpec], button: OptionButton
     ) -> None:
         mode = _(RatbagdLed.LED_DESCRIPTION[led.mode])
         button.set_label(mode)
@@ -89,12 +89,11 @@ class LedsPage(Gtk.ScrolledWindow):
         self._open_dialog(led)
 
     def _open_dialog(self, led):
-        # Presents the LedDialog
+        # Presents the LedDialog as a floating AdwDialog.
         root = self.get_root()
-        # Presents the LedDialog
-        dialog = LedDialog(led, transient_for=root)
+        dialog = LedDialog(led)
         dialog.connect("response", self._on_dialog_response, led)
-        dialog.present()
+        dialog.present(root)
 
     def _on_dialog_response(
         self, dialog: LedDialog, response: Gtk.ResponseType, led: RatbagdLed
@@ -106,4 +105,4 @@ class LedsPage(Gtk.ScrolledWindow):
             led.color = dialog.color
             led.brightness = dialog.brightness
             led.effect_duration = dialog.effect_duration
-        dialog.destroy()
+        dialog.close()

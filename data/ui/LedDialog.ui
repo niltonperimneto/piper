@@ -12,11 +12,11 @@
     <property name="step-increment">100</property>
     <property name="upper">10000</property>
   </object>
-  <template class="LedDialog" parent="AdwWindow">
-    <property name="height-request">350</property>
-    <property name="modal">1</property>
-    <property name="width-request">450</property>
-    <property name="content">
+  <template class="LedDialog" parent="AdwDialog">
+    <property name="presentation-mode">floating</property>
+    <property name="content-height">350</property>
+    <property name="content-width">450</property>
+    <property name="child">
       <object class="AdwToolbarView">
         <child type="top">
           <object class="AdwHeaderBar" id="titlebar">

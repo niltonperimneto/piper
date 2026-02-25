@@ -57,20 +57,19 @@ class Application(Adw.Application):
             action.connect("activate", callback)
             self.add_action(action)
 
-    def _about(self, action: Gio.SimpleAction, param: None) -> None:
-        # Set up the about dialog.
-        about = Adw.AboutWindow.new()
+    def _about(self, _action: Gio.SimpleAction, _param: None) -> None:
+        # Set up the about dialog using the modern AdwAboutDialog API.
+        about = Adw.AboutDialog.new()
         about.set_application_name("Piper")
         about.set_application_icon("org.freedesktop.Piper")
         about.set_developer_name("The Piper Team")
-        about.set_version("0.7") # Should retrieve dynamic version
+        about.set_version("0.7")  # Should retrieve dynamic version
         about.set_website("https://github.com/libratbag/piper")
         about.set_issue_url("https://github.com/libratbag/piper/issues")
         about.set_license_type(Gtk.License.GPL_2_0)
-        about.set_transient_for(self.get_active_window())
-        about.present()
+        about.present(self.get_active_window())
 
-    def _quit(self, action: Gio.SimpleAction, param: None) -> None:
+    def _quit(self, _action: Gio.SimpleAction, _param: None) -> None:
         # Quit the application.
         windows = self.get_windows()
         for window in windows:

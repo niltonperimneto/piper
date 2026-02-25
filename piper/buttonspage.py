@@ -84,7 +84,7 @@ class ButtonsPage(Gtk.ScrolledWindow):
     def _on_button_mapping_changed(
         self,
         ratbagd_button: RatbagdButton,
-        pspec: Optional[GObject.ParamSpec],
+        _pspec: Optional[GObject.ParamSpec],
         optionbutton: OptionButton,
     ) -> None:
         label = self._get_label_for_button(ratbagd_button)

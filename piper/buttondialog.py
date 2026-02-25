@@ -353,7 +353,7 @@ class ButtonDialog(Adw.Dialog):
         return True
 
     def _on_macro_updated(
-        self, macro: RatbagdMacro, pspec: Optional[GObject.ParamSpec]
+        self, _macro: RatbagdMacro, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
         current_macro = str(self._current_macro)
         self.label_keystroke.set_label(current_macro)
@@ -366,7 +366,7 @@ class ButtonDialog(Adw.Dialog):
             and len(macro.keys) == 2
         ):  # single key (press + release events)
             self._action_type = RatbagdButton.ActionType.KEY
-            type_, value = macro.keys[0]
+            _type_, value = macro.keys[0]
             self._mapping = value
         else:
             self._action_type = RatbagdButton.ActionType.MACRO
