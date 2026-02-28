@@ -16,92 +16,58 @@ from .util.gobject import connect_signal_with_weak_ref
 
 import gi
 
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk, GObject  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Gtk, GObject, Adw  # noqa
 
 
-class ButtonsPage(Gtk.Box):
+@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonsPage.ui")
+class ButtonsPage(Gtk.ScrolledWindow):
     """The second stack page, exposing the button configuration."""
 
     __gtype_name__ = "ButtonsPage"
-
+    
     def __init__(
         self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
-        """Instantiates a new ButtonsPage.
-
-        @param ratbag_device The ratbag device to configure, as
-                             ratbagd.RatbagdDevice
-        """
-        Gtk.Box.__init__(self, *args, **kwargs)
+        """Instantiates a new ButtonsPage."""
+        super().__init__(*args, **kwargs)
+        self.init_template()
 
         self._device = ratbagd_device
         self._profile = profile
-
-        self._mousemap = MouseMap("#Buttons", self._device, spacing=20, border_width=20)
-        self.pack_start(self._mousemap, True, True, 0)
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
-        for ratbagd_button in profile.buttons:
+    def set_mouse_map(self, mousemap) -> None:
+        mousemap.clear_children()
+        
+        # Add OptionButtons to the shared mousemap
+        for ratbagd_button in self._profile.buttons:
             button = OptionButton()
-            # Set the correct label in the option button.
             self._on_button_mapping_changed(ratbagd_button, None, button)
             button.connect("clicked", self._on_button_clicked, ratbagd_button)
+            # Link signals to update label on map
             connect_signal_with_weak_ref(
-                self,
-                ratbagd_button,
-                "notify::mapping",
-                self._on_button_mapping_changed,
-                button,
+                self, ratbagd_button, "notify::mapping", self._on_button_mapping_changed, button
             )
-            connect_signal_with_weak_ref(
-                self,
-                ratbagd_button,
-                "notify::special",
-                self._on_button_mapping_changed,
-                button,
-            )
-            connect_signal_with_weak_ref(
-                self,
-                ratbagd_button,
-                "notify::macro",
-                self._on_button_mapping_changed,
-                button,
-            )
-            connect_signal_with_weak_ref(
-                self,
-                ratbagd_button,
-                "notify::key",
-                self._on_button_mapping_changed,
-                button,
-            )
-            connect_signal_with_weak_ref(
-                self,
-                ratbagd_button,
-                "notify::action-type",
-                self._on_button_mapping_changed,
-                button,
-            )
-            self._mousemap.add(button, f"#button{ratbagd_button.index}")
+            # ... and others (special, macro, etc) - existing logic
+            connect_signal_with_weak_ref(self, ratbagd_button, "notify::special", self._on_button_mapping_changed, button)
+            connect_signal_with_weak_ref(self, ratbagd_button, "notify::macro", self._on_button_mapping_changed, button)
+            connect_signal_with_weak_ref(self, ratbagd_button, "notify::key", self._on_button_mapping_changed, button)
+            connect_signal_with_weak_ref(self, ratbagd_button, "notify::action-type", self._on_button_mapping_changed, button)
+
+            mousemap.add(button, f"#button{ratbagd_button.index}")
             self._sizegroup.add_widget(button)
 
-        self.show_all()
 
-    def _on_button_mapping_changed(
-        self,
-        ratbagd_button: RatbagdButton,
-        pspec: Optional[GObject.ParamSpec],
-        optionbutton: OptionButton,
-    ) -> None:
-        # Called when the button's action type changed, which means its
-        # corresponding optionbutton has to be updated.
+
+    def _get_label_for_button(self, ratbagd_button) -> str:
+        # Reuse logic from _on_button_mapping_changed but return string
         action_type = ratbagd_button.action_type
         if action_type == RatbagdButton.ActionType.BUTTON:
             if ratbagd_button.mapping - 1 in RatbagdButton.BUTTON_DESCRIPTION:
                 label = _(RatbagdButton.BUTTON_DESCRIPTION[ratbagd_button.mapping - 1])
             else:
-                # Translators: the {} will be replaced with the button index, e.g.
-                # "Button 1 click".
                 label = _("Button {} click").format(ratbagd_button.mapping - 1)
         elif action_type == RatbagdButton.ActionType.SPECIAL:
             label = _(RatbagdButton.SPECIAL_DESCRIPTION[ratbagd_button.special])
@@ -110,18 +76,29 @@ class ButtonsPage(Gtk.Box):
         elif action_type == RatbagdButton.ActionType.KEY:
             label = _("Key: {}").format(evcode_to_str(ratbagd_button.key))
         elif action_type == RatbagdButton.ActionType.NONE:
-            # Translators: the button is turned disabled, e.g. off.
             label = _("Disabled")
         else:
-            # Translators: the button has an unknown function.
             label = _("Unknown")
+        return label
+
+    def _on_button_mapping_changed(
+        self,
+        ratbagd_button: RatbagdButton,
+        _pspec: Optional[GObject.ParamSpec],
+        optionbutton: OptionButton,
+    ) -> None:
+        label = self._get_label_for_button(ratbagd_button)
         optionbutton.set_label(label)
+
+
 
     def _on_button_clicked(
         self, button: OptionButton, ratbagd_button: RatbagdButton
     ) -> None:
-        # Presents the ButtonDialog to configure the mouse button corresponding
-        # to the clicked button.
+        self._open_dialog(ratbagd_button)
+
+    def _open_dialog(self, ratbagd_button):
+        # Presents the ButtonDialog
         buttons = self._profile.buttons
         device_type = self._device.device_type
         dialog = ButtonDialog(
@@ -129,11 +106,9 @@ class ButtonsPage(Gtk.Box):
             buttons,
             device_type,
             title=_("Configure button {}").format(ratbagd_button.index),
-            use_header_bar=True,
-            transient_for=self.get_toplevel(),
         )
         dialog.connect("response", self._on_dialog_response, ratbagd_button)
-        dialog.present()
+        dialog.present(self.get_root())
 
     def _on_dialog_response(
         self,
@@ -141,8 +116,6 @@ class ButtonsPage(Gtk.Box):
         response: Gtk.ResponseType,
         ratbagd_button: RatbagdButton,
     ) -> None:
-        # The user either pressed cancel or apply. If it's apply, apply the
-        # changes before closing the dialog, otherwise just close the dialog.
         if response == Gtk.ResponseType.APPLY:
             if dialog.action_type == RatbagdButton.ActionType.NONE:
                 ratbagd_button.disable()
@@ -155,8 +128,6 @@ class ButtonsPage(Gtk.Box):
                     right = self._find_button_type(1)
                     if left is None or right is None:
                         return
-                    # Mappings are 1-indexed, so 1 is left mouse click and 2 is
-                    # right mouse click.
                     if dialog.mapping == ButtonDialog.LEFT_HANDED_MODE:
                         left.mapping, right.mapping = 2, 1
                     elif dialog.mapping == ButtonDialog.RIGHT_HANDED_MODE:
@@ -177,7 +148,8 @@ class ButtonsPage(Gtk.Box):
                         if profile is self._profile:
                             continue
                         profile.buttons[index].special = dialog.mapping
-        dialog.destroy()
+                        profile.buttons[index].special = dialog.mapping
+        dialog.close()
 
     def _find_button_type(self, button_type: int) -> Optional[RatbagdButton]:
         for button in self._profile.buttons:

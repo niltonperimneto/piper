@@ -1,200 +1,123 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated with glade 3.40.0 -->
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.96.3 -->
 <interface>
-  <requires lib="gtk+" version="3.22"/>
-  <template class="MousePerspective" parent="GtkOverlay">
-    <property name="visible">True</property>
-    <property name="can-focus">False</property>
+  <!-- interface-name MousePerspective.ui -->
+  <requires lib="gtk" version="4.20"/>
+  <requires lib="libadwaita" version="1.8"/>
+  <template class="MousePerspective" parent="GtkBox">
     <child>
-      <object class="GtkStack" id="stack">
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
-        <property name="transition-duration">400</property>
-        <property name="transition-type">slide-left-right</property>
-        <child>
-          <placeholder/>
-        </child>
-      </object>
-      <packing>
-        <property name="index">-1</property>
-      </packing>
-    </child>
-    <child type="overlay">
-      <object class="GtkRevealer" id="notification_error">
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
-        <property name="halign">center</property>
-        <property name="valign">start</property>
-        <property name="transition-duration">100</property>
-        <child>
-          <object class="GtkFrame">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="label-xalign">0</property>
-            <child>
-              <object class="GtkBox">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
+      <object class="AdwOverlaySplitView" id="split_view">
+        <property name="hexpand">True</property>
+        <property name="vexpand">True</property>
+        <property name="sidebar-position">start</property>
+        <property name="min-sidebar-width">300</property>
+        <property name="max-sidebar-width">400</property>
+
+        <property name="sidebar">
+          <object class="AdwToolbarView">
+            <child type="top">
+              <object class="AdwHeaderBar">
                 <child>
-                  <object class="GtkLabel" id="notification_error_label">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="margin-end">30</property>
-                    <property name="label" translatable="yes">Something went wrong. The device has been reset to a previous state.</property>
-                    <property name="ellipsize">middle</property>
+                  <object class="GtkButton" id="button_back">
+                    <property name="icon-name">go-previous-symbolic</property>
+                    <property name="visible">False</property>
+                    <property name="tooltip-text" translatable="yes">Go back to device selection</property>
                   </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">0</property>
-                  </packing>
                 </child>
                 <child>
-                  <object class="GtkButton" id="notification_error_close">
-                    <property name="visible">True</property>
-                    <property name="can-focus">True</property>
-                    <property name="focus-on-click">False</property>
-                    <property name="receives-default">True</property>
-                    <property name="relief">none</property>
-                    <signal name="clicked" handler="_on_notification_error_close_clicked" swapped="no"/>
+                  <object class="GtkMenuButton" id="button_profile">
+                    <property name="focusable">1</property>
+                    <property name="receives-default">1</property>
+                    <property name="tooltip-text" translatable="yes">Select another profile</property>
+                    <property name="popover">
+                      <object class="GtkPopover" id="popover_profiles">
+                        <property name="child">
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">6</property>
+                            <child>
+                              <object class="GtkScrolledWindow">
+                                <property name="child">
+                                  <object class="GtkViewport">
+                                    <property name="child">
+                                      <object class="GtkListBox" id="listbox_profiles">
+                                        <property name="tooltip-text" translatable="yes">Click to switch to another profile</property>
+                                        <property name="width-request">180</property>
+                                        <signal name="row-activated" handler="_on_profile_row_activated"/>
+                                      </object>
+                                    </property>
+                                  </object>
+                                </property>
+                                <property name="focusable">1</property>
+                                <property name="has-frame">1</property>
+                                <property name="propagate-natural-height">1</property>
+                                <property name="propagate-natural-width">1</property>
+                                <property name="vexpand">1</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkButton" id="add_profile_button">
+                                <property name="focusable">1</property>
+                                <property name="label" translatable="yes">Add profile</property>
+                                <property name="receives-default">1</property>
+                                <property name="tooltip-text" translatable="yes">Add a new profile to the device</property>
+                                <signal name="clicked" handler="_on_add_profile_button_clicked"/>
+                              </object>
+                            </child>
+                          </object>
+                        </property>
+                      </object>
+                    </property>
                     <child>
-                      <object class="GtkImage">
-                        <property name="visible">True</property>
-                        <property name="can-focus">False</property>
-                        <property name="icon-name">window-close-symbolic</property>
-                        <property name="icon_size">2</property>
+                      <object class="GtkLabel" id="label_profile">
+                        <property name="justify">center</property>
+                        <property name="label">Profile 1</property>
                       </object>
                     </child>
-                    <style>
-                      <class name="image-button"/>
-                    </style>
                   </object>
-                  <packing>
-                    <property name="expand">False</property>
-                    <property name="fill">True</property>
-                    <property name="position">1</property>
-                  </packing>
                 </child>
               </object>
             </child>
-            <child type="label_item">
-              <placeholder/>
-            </child>
-            <style>
-              <class name="app-notification"/>
-            </style>
+            <property name="content">
+              <object class="AdwViewStack" id="view_stack">
+                <property name="vexpand">True</property>
+              </object>
+            </property>
           </object>
-        </child>
+        </property>
+
+        <property name="content">
+          <object class="AdwToolbarView">
+            <child type="top">
+              <object class="AdwHeaderBar">
+                <property name="title-widget">
+                  <object class="AdwViewSwitcherTitle" id="view_switcher_title">
+                    <property name="stack">view_stack</property>
+                    <property name="title" translatable="yes">Mouse Configuration</property>
+                  </object>
+                </property>
+
+                <child type="end">
+                  <object class="GtkMenuButton" id="button_menu">
+                    <property name="icon-name">open-menu-symbolic</property>
+                    <property name="tooltip-text" translatable="yes">Main Menu</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <property name="content">
+               <object class="GtkBox" id="mousemap_container">
+                 <property name="hexpand">True</property>
+                 <property name="halign">center</property>
+                 <property name="valign">center</property>
+                 <property name="margin-end">12</property>
+                 <property name="margin-start">12</property>
+               </object>
+            </property>
+          </object>
+        </property>
+
       </object>
     </child>
   </template>
-  <object class="GtkPopover" id="popover_profiles">
-    <property name="can-focus">False</property>
-    <property name="border-width">2</property>
-    <child>
-      <object class="GtkBox">
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
-        <property name="orientation">vertical</property>
-        <property name="spacing">6</property>
-        <child>
-          <object class="GtkScrolledWindow">
-            <property name="visible">True</property>
-            <property name="can-focus">True</property>
-            <property name="shadow-type">in</property>
-            <property name="propagate-natural-width">True</property>
-            <property name="propagate-natural-height">True</property>
-            <child>
-              <object class="GtkViewport">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
-                <child>
-                  <object class="GtkListBox" id="listbox_profiles">
-                    <property name="width-request">180</property>
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <property name="tooltip-text" translatable="yes">Click to switch to another profile</property>
-                    <signal name="row-activated" handler="_on_profile_row_activated" swapped="no"/>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-          <packing>
-            <property name="expand">True</property>
-            <property name="fill">True</property>
-            <property name="position">0</property>
-          </packing>
-        </child>
-        <child>
-          <object class="GtkButton" id="add_profile_button">
-            <property name="label" translatable="yes">Add profile</property>
-            <property name="visible">True</property>
-            <property name="can-focus">True</property>
-            <property name="receives-default">True</property>
-            <property name="tooltip-text" translatable="yes">Add a new profile to the device</property>
-            <signal name="clicked" handler="_on_add_profile_button_clicked" swapped="no"/>
-          </object>
-          <packing>
-            <property name="expand">False</property>
-            <property name="fill">True</property>
-            <property name="position">1</property>
-          </packing>
-        </child>
-      </object>
-    </child>
-  </object>
-  <object class="GtkHeaderBar" id="_titlebar">
-    <property name="visible">True</property>
-    <property name="can-focus">False</property>
-    <property name="show-close-button">True</property>
-    <child type="title">
-      <object class="GtkStackSwitcher">
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
-        <property name="stack">stack</property>
-      </object>
-    </child>
-    <child>
-      <object class="GtkMenuButton" id="button_profile">
-        <property name="visible">True</property>
-        <property name="can-focus">True</property>
-        <property name="receives-default">True</property>
-        <property name="tooltip-text" translatable="yes">Select another profile</property>
-        <property name="popover">popover_profiles</property>
-        <child>
-          <object class="GtkLabel" id="label_profile">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="label">Profile 1</property>
-            <property name="justify">center</property>
-            <property name="track-visited-links">False</property>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkButton" id="button_commit">
-        <property name="visible">True</property>
-        <property name="can-focus">True</property>
-        <property name="receives-default">True</property>
-        <property name="tooltip-text" translatable="yes">Commit the changes to the device</property>
-        <signal name="clicked" handler="_on_save_button_clicked" swapped="no"/>
-        <child>
-          <object class="GtkLabel">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="label" translatable="yes">Apply</property>
-          </object>
-        </child>
-      </object>
-      <packing>
-        <property name="pack-type">end</property>
-        <property name="position">1</property>
-      </packing>
-    </child>
-    <style>
-      <class name="titlebar"/>
-    </style>
-  </object>
 </interface>

@@ -6,16 +6,21 @@ from .ratbagd import RatbagdLed
 
 import gi
 
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GObject, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GObject, Gtk  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/LedDialog.ui")
-class LedDialog(Gtk.Dialog):
-    """A Gtk.Dialog subclass to implement the dialog that shows the
+class LedDialog(Adw.Dialog):
+    """An Adw.Dialog subclass to implement the dialog that shows the
     configuration options for the LED effects."""
 
     __gtype_name__ = "LedDialog"
+
+    __gsignals__ = {
+        "response": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+    }
 
     adjustment_brightness: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
     adjustment_effect_duration: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
@@ -23,14 +28,18 @@ class LedDialog(Gtk.Dialog):
     colorchooser: Gtk.ColorChooserWidget = Gtk.Template.Child()  # type: ignore
     led_off_image: Gtk.Image = Gtk.Template.Child()  # type: ignore
     stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
-    titlebar: Gtk.HeaderBar = Gtk.Template.Child()  # type: ignore
+    titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
+    cancel: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    apply: Gtk.Button = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, ratbagd_led: RatbagdLed, *args, **kwargs) -> None:
         """Instantiates a new LedDialog.
 
         @param ratbagd_led The LED to configure, as ratbagd.RatbagdLed.
         """
-        Gtk.Dialog.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
+        self.init_template()
+
         self._led = ratbagd_led
         self._modes = {
             "solid": RatbagdLed.Mode.ON,
@@ -39,8 +48,13 @@ class LedDialog(Gtk.Dialog):
             "off": RatbagdLed.Mode.OFF,
         }
 
-        # FIXME: why is this needed if this child's type is `titlebar` already?
-        self.set_titlebar(self.titlebar)
+        # Connect HeaderBar buttons to response signal
+        self.cancel.connect(
+            "clicked", lambda _: self.emit("response", Gtk.ResponseType.CANCEL)
+        )
+        self.apply.connect(
+            "clicked", lambda _: self.emit("response", Gtk.ResponseType.APPLY)
+        )
 
         mode = self._led.mode
         for k, v in self._modes.items():
@@ -56,17 +70,18 @@ class LedDialog(Gtk.Dialog):
         self.adjustment_brightness.set_value(self._led.brightness)
         self.adjustment_effect_duration.set_value(self._led.effect_duration)
 
+        self.led_off_image.add_css_class("led-off-image")
         sp = Gtk.CssProvider()
-        sp.load_from_data(b"* { background: #565854}")
-        Gtk.StyleContext.add_provider(
-            self.led_off_image.get_style_context(),
+        sp.load_from_data(b".led-off-image { background: #565854}")
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(),
             sp,
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
 
     @Gtk.Template.Callback("_on_change_value")
     def _on_change_value(
-        self, scale: Gtk.Scale, scroll: Gtk.ScrollType, value: float
+        self, scale: Gtk.Scale, _scroll: Gtk.ScrollType, value: float
     ) -> bool:
         # Work around the Gtk.Scale not snapping to its step increment.
         step = scale.get_adjustment().get_step_increment()

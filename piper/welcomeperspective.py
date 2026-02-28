@@ -7,14 +7,14 @@ from .ratbagd import RatbagdDevice
 
 import gi
 
-gi.require_version("Gtk", "3.0")
-from gi.repository import GObject, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import GObject, Gtk, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/WelcomePerspective.ui")
 class WelcomePerspective(Gtk.Box):
-    """A perspective to present a list of devices for the user to pick one to
-    configure."""
+    """The perspective to show a selection of devices."""
 
     __gtype_name__ = "WelcomePerspective"
 
@@ -27,11 +27,13 @@ class WelcomePerspective(Gtk.Box):
     }
 
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
-    _titlebar: Gtk.HeaderBar = Gtk.Template.Child()  # type: ignore
+    button_menu: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
+    _titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, *args, **kwargs) -> None:
         """Instantiates a new WelcomePerspective."""
-        Gtk.Box.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
+        self.init_template()
         self.listbox.set_sort_func(self._listbox_sort_func)
         self.listbox.set_header_func(self._listbox_header_func)
 
@@ -40,7 +42,9 @@ class WelcomePerspective(Gtk.Box):
 
         @param devices The devices to present, as [ratbagd.RatbagdDevice]
         """
-        self.listbox.foreach(Gtk.Widget.destroy)
+        while child := self.listbox.get_first_child():
+             self.listbox.remove(child)
+             
         for device in devices:
             self.add_device(device)
 
@@ -49,17 +53,20 @@ class WelcomePerspective(Gtk.Box):
 
         @param device The device to add, as ratbagd.RatbagdDevice
         """
-        self.listbox.add(DeviceRow(device))
+        self.listbox.append(DeviceRow(device))
 
     def remove_device(self, device: RatbagdDevice) -> None:
         """Remove a device from the list.
 
         @param device The device to remove, as ratbagd.RatbagdDevice
         """
-        for child in self.listbox.get_children():
-            if child._device is device:
-                child.destroy()
+        child = self.listbox.get_first_child()
+        while child:
+            next_child = child.get_next_sibling()
+            if isinstance(child, DeviceRow) and child._device is device:
+                self.listbox.remove(child)
                 break
+            child = next_child
 
     @GObject.Property
     def name(self) -> str:

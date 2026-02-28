@@ -8,7 +8,7 @@ import gi
 
 from .ratbagd import RatbagdDevice
 
-gi.require_version("Gtk", "3.0")
+gi.require_version("Gtk", "4.0")
 from gi.repository import GdkPixbuf, GObject, Gtk, Rsvg  # noqa
 
 
@@ -58,7 +58,7 @@ class DeviceRow(Gtk.ListBoxRow):
                 file=sys.stderr,
             )
 
-        self.show_all()
+        self
 
     @GObject.Property
     def device(self) -> RatbagdDevice:

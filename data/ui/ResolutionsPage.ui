@@ -1,101 +1,138 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated with glade 3.40.0 -->
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.96.3 -->
 <interface>
-  <requires lib="gtk+" version="3.22"/>
-  <template class="ResolutionsPage" parent="GtkBox">
-    <property name="visible">True</property>
-    <property name="can-focus">False</property>
-    <child>
+  <!-- interface-name ResolutionsPage.ui -->
+  <requires lib="gtk" version="4.20"/>
+  <template class="ResolutionsPage" parent="GtkScrolledWindow">
+    <property name="hscrollbar-policy">never</property>
+    <property name="child">
       <object class="GtkBox">
-        <property name="width-request">300</property>
-        <property name="visible">True</property>
-        <property name="can-focus">False</property>
-        <property name="border-width">20</property>
         <property name="orientation">vertical</property>
+        <property name="spacing">24</property>
+        <property name="margin-bottom">12</property>
+        <property name="margin-end">12</property>
+        <property name="margin-start">12</property>
+        <property name="margin-top">12</property>
+
         <child>
-          <object class="GtkFrame">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="label-xalign">0</property>
-            <property name="shadow-type">none</property>
+          <object class="AdwPreferencesGroup">
             <child>
-              <object class="GtkScrolledWindow">
-                <property name="visible">True</property>
-                <property name="can-focus">True</property>
-                <property name="margin-start">12</property>
-                <property name="margin-end">12</property>
-                <property name="margin-top">12</property>
-                <property name="margin-bottom">12</property>
-                <property name="shadow-type">in</property>
-                <property name="propagate-natural-width">True</property>
-                <property name="propagate-natural-height">True</property>
+              <object class="GtkListBox" id="listbox">
+                <property name="selection-mode">single</property>
+                <signal name="row-activated" handler="on_row_activated"/>
                 <child>
-                  <object class="GtkViewport">
-                    <property name="visible">True</property>
-                    <property name="can-focus">False</property>
-                    <child>
-                      <object class="GtkListBox" id="listbox">
-                        <property name="visible">True</property>
-                        <property name="can-focus">False</property>
-                        <property name="selection-mode">none</property>
-                        <signal name="row-activated" handler="on_row_activated" swapped="no"/>
+                  <object class="GtkListBoxRow" id="add_resolution_row">
+                    <property name="child">
+                      <object class="GtkBox">
+                        <property name="hexpand">1</property>
+                        <property name="margin-bottom">6</property>
+                        <property name="margin-end">6</property>
+                        <property name="margin-start">6</property>
+                        <property name="margin-top">6</property>
                         <child>
-                          <object class="GtkListBoxRow" id="add_resolution_row">
-                            <property name="can-focus">True</property>
-                            <property name="tooltip-text" translatable="yes">Add a new resolution to the profile</property>
-                            <child>
-                              <object class="GtkBox">
-                                <property name="visible">True</property>
-                                <property name="can-focus">False</property>
-                                <property name="hexpand">True</property>
-                                <property name="border-width">6</property>
-                                <child type="center">
-                                  <object class="GtkImage">
-                                    <property name="visible">True</property>
-                                    <property name="can-focus">False</property>
-                                    <property name="icon-name">list-add-symbolic</property>
-                                  </object>
-                                  <packing>
-                                    <property name="expand">False</property>
-                                    <property name="fill">True</property>
-                                    <property name="position">0</property>
-                                  </packing>
-                                </child>
-                              </object>
-                            </child>
+                          <object class="GtkImage">
+                            <property name="halign">center</property>
+                            <property name="hexpand">1</property>
+                            <property name="icon-name">list-add-symbolic</property>
                           </object>
                         </child>
                       </object>
-                    </child>
+                    </property>
+                    <property name="focusable">1</property>
+                    <property name="tooltip-text" translatable="yes">Add a new resolution to the profile</property>
                   </object>
                 </child>
-              </object>
-            </child>
-            <child type="label">
-              <object class="GtkLabel">
-                <property name="visible">True</property>
-                <property name="can-focus">False</property>
-                <property name="label" translatable="yes">Resolutions</property>
-                <property name="track-visited-links">False</property>
-                <attributes>
-                  <attribute name="weight" value="bold"/>
-                </attributes>
+                <style>
+                  <class name="boxed-list"/>
+                </style>
               </object>
             </child>
           </object>
-          <packing>
-            <property name="expand">False</property>
-            <property name="fill">True</property>
-            <property name="position">1</property>
-          </packing>
         </child>
+
+        <child>
+          <object class="AdwPreferencesGroup">
+            <child>
+                <object class="AdwActionRow">
+                <property name="child">
+                    <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">12</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <child>
+                        <object class="GtkLabel">
+                        <property name="label" translatable="yes">Polling Rate</property>
+                        <property name="halign">center</property>
+                        <style>
+                            <class name="title"/>
+                        </style>
+                        </object>
+                    </child>
+                    <child>
+                        <object class="GtkLabel">
+                        <property name="label" translatable="yes">The rate at which the device reports movement.</property>
+                        <property name="halign">center</property>
+                        <property name="wrap">True</property>
+                        <property name="justify">center</property>
+                        <style>
+                            <class name="subtitle"/>
+                        </style>
+                        </object>
+                    </child>
+                    <child>
+                        <object class="GtkBox" id="rate_button_box">
+                        <property name="halign">center</property>
+                        <property name="homogeneous">True</property>
+                        <style>
+                            <class name="linked"/>
+                        </style>
+                        <child>
+                            <object class="GtkToggleButton" id="rate_125">
+                            <property name="label">125</property>
+                            <property name="focusable">True</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkToggleButton" id="rate_250">
+                            <property name="label">250</property>
+                            <property name="focusable">True</property>
+                            <property name="group">rate_125</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkToggleButton" id="rate_500">
+                            <property name="label">500</property>
+                            <property name="focusable">True</property>
+                            <property name="group">rate_125</property>
+                            </object>
+                        </child>
+                        <child>
+                            <object class="GtkToggleButton" id="rate_1000">
+                            <property name="label">1000</property>
+                            <property name="focusable">True</property>
+                            <property name="group">rate_125</property>
+                            </object>
+                        </child>
+                        </object>
+                    </child>
+                    </object>
+                </property>
+                </object>
+            </child>
+          </object>
+        </child>
+
       </object>
-      <packing>
-        <property name="expand">False</property>
-        <property name="fill">True</property>
-        <property name="pack-type">end</property>
-        <property name="position">1</property>
-      </packing>
-    </child>
+    </property>
+    <style>
+      <class name="navigation-sidebar"/>
+    </style>
+    <style>
+      row.active-resolution {
+        background-color: alpha(@theme_selected_bg_color, 0.4);
+        color: @theme_fg_color;
+      }
+    </style>
   </template>
 </interface>

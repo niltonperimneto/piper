@@ -1,43 +1,30 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated with glade 3.40.0 -->
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Created with Cambalache 0.96.3 -->
 <interface>
-  <requires lib="gtk+" version="3.22"/>
+  <!-- interface-name DeviceRow.ui -->
+  <requires lib="gtk" version="4.20"/>
   <template class="DeviceRow" parent="GtkListBoxRow">
-    <property name="can-focus">True</property>
-    <child>
+    <property name="child">
       <object class="GtkBox">
-        <property name="can-focus">False</property>
-        <property name="margin-start">6</property>
         <property name="margin-end">6</property>
+        <property name="margin-start">6</property>
         <child>
           <object class="GtkImage" id="image">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
             <property name="icon-name">input-mouse-symbolic</property>
-            <property name="icon_size">3</property>
+            <property name="pixel-size">48</property>
           </object>
-          <packing>
-            <property name="expand">False</property>
-            <property name="fill">True</property>
-            <property name="position">0</property>
-          </packing>
         </child>
         <child>
           <object class="GtkLabel" id="title">
-            <property name="visible">True</property>
-            <property name="can-focus">False</property>
-            <property name="valign">baseline</property>
+            <property name="halign">start</property>
+            <property name="hexpand">1</property>
             <property name="label">Logitech G403</property>
-            <property name="single-line-mode">True</property>
-            <property name="track-visited-links">False</property>
+            <property name="single-line-mode">1</property>
+            <property name="valign">baseline-fill</property>
           </object>
-          <packing>
-            <property name="expand">False</property>
-            <property name="fill">True</property>
-            <property name="position">1</property>
-          </packing>
         </child>
       </object>
-    </child>
+    </property>
+    <property name="focusable">1</property>
   </template>
 </interface>
