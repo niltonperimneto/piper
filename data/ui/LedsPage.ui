@@ -1,13 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.10"/>
+  <requires lib="gtk" version="4.14"/>
   <requires lib="libadwaita" version="1.7"/>
-  <template class="LedsPage" parent="AdwPreferencesPage">
-    <child>
-      <object class="AdwPreferencesGroup" id="leds_group">
-        <property name="title" translatable="yes">LEDs</property>
-        <property name="description" translatable="yes">Configure the color and effect of each LED</property>
+  <template class="LedsPage" parent="AdwBin">
+    <property name="child">
+      <object class="GtkScrolledWindow" id="scrolled_window">
+        <property name="hscrollbar-policy">never</property>
+        <property name="hexpand">True</property>
+        <property name="vexpand">True</property>
+        <property name="child">
+          <object class="GtkBox" id="content">
+            <property name="orientation">vertical</property>
+            <property name="spacing">24</property>
+            <property name="margin-top">24</property>
+            <property name="margin-bottom">24</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="AdwClamp">
+                <property name="maximum-size">600</property>
+                <property name="child">
+                  <object class="AdwPreferencesGroup" id="leds_group">
+                    <property name="title" translatable="yes">Lighting</property>
+                    <property name="description" translatable="yes">Configure the color and effect of each LED</property>
+                  </object>
+                </property>
+              </object>
+            </child>
+          </object>
+        </property>
       </object>
-    </child>
+    </property>
   </template>
 </interface>

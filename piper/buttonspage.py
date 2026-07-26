@@ -4,7 +4,7 @@ from gettext import gettext as _
 from typing import Optional
 
 from .buttondialog import ButtonDialog
-from .mousemap import MouseMap
+from .devicestage import DeviceStage, StageMode
 from .optionbutton import OptionButton
 from .ratbagd import (
     RatbagdButton,
@@ -41,15 +41,23 @@ class ButtonsPage(Adw.Bin):
         self._profile = profile
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
-        self._mousemap = MouseMap("#Buttons", ratbagd_device, spacing=20)
-        self._mousemap.set_halign(Gtk.Align.CENTER)
-        self._mousemap.set_valign(Gtk.Align.CENTER)
-        self._mousemap.set_margin_top(24)
-        self._mousemap.set_margin_bottom(24)
-        self._mousemap.set_margin_start(24)
-        self._mousemap.set_margin_end(24)
-        self.scrolled_window.set_child(self._mousemap)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
+        content.set_margin_top(24)
+        content.set_margin_bottom(24)
+        content.set_margin_start(24)
+        content.set_margin_end(24)
+        self.scrolled_window.set_child(content)
 
+        self._stage = DeviceStage(ratbagd_device, mode=StageMode.BUTTONS, spacing=20)
+        self._stage.set_halign(Gtk.Align.CENTER)
+        self._stage.set_valign(Gtk.Align.CENTER)
+        self._stage.set_vexpand(True)
+        # Show the lighting on the drawing here too; it is the same device.
+        self._stage.set_leds(profile.leds)
+        content.append(self._stage)
+
+        placed = 0
+        unplaced = []
         for ratbagd_button in profile.buttons:
             button = OptionButton()
             self._on_button_mapping_changed(ratbagd_button, None, button)
@@ -62,8 +70,56 @@ class ButtonsPage(Adw.Bin):
                 button,
             )
 
-            self._mousemap.add(button, f"#button{ratbagd_button.index}")
-            self._sizegroup.add_widget(button)
+            if self._stage.add(button, f"#button{ratbagd_button.index}"):
+                self._sizegroup.add_widget(button)
+                placed += 1
+            else:
+                # The drawing has no leader line for this button, so it cannot
+                # be placed on the device; it still has to be configurable.
+                unplaced.append(ratbagd_button)
+
+        if placed == 0:
+            # Nothing could be placed — a keyboard, or a device we have no
+            # drawing for. Don't show an unannotated picture.
+            self._stage.set_visible(False)
+
+        if unplaced:
+            content.append(self._build_button_list(unplaced))
+
+    def _build_button_list(self, buttons: list[RatbagdButton]) -> Adw.PreferencesGroup:
+        # Fallback presentation for buttons the drawing cannot point at.
+        group = Adw.PreferencesGroup(
+            title=_("Buttons"),
+            description=_("Buttons that are not shown on the device drawing"),
+        )
+        for ratbagd_button in buttons:
+            row = Adw.ActionRow(
+                title=_("Button {}").format(ratbagd_button.index + 1),
+                subtitle=self._get_label_for_button(ratbagd_button),
+                activatable=True,
+            )
+            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            row.connect("activated", self._on_row_activated, ratbagd_button)
+            connect_signal_with_weak_ref(
+                self,
+                ratbagd_button,
+                "notify::action-type",
+                self._on_row_mapping_changed,
+                row,
+            )
+            group.add(row)
+        return group
+
+    def _on_row_activated(self, _row: Adw.ActionRow, button: RatbagdButton) -> None:
+        self._open_dialog(button)
+
+    def _on_row_mapping_changed(
+        self,
+        ratbagd_button: RatbagdButton,
+        _pspec: Optional[GObject.ParamSpec],
+        row: Adw.ActionRow,
+    ) -> None:
+        row.set_subtitle(self._get_label_for_button(ratbagd_button))
 
     def _get_label_for_button(self, ratbagd_button: RatbagdButton) -> str:
         action_type = ratbagd_button.action_type
@@ -95,6 +151,9 @@ class ButtonsPage(Adw.Bin):
     def _on_button_clicked(
         self, _button: OptionButton, ratbagd_button: RatbagdButton
     ) -> None:
+        self._open_dialog(ratbagd_button)
+
+    def _open_dialog(self, ratbagd_button: RatbagdButton) -> None:
         dialog = ButtonDialog(
             ratbagd_button,
             self._profile.buttons,

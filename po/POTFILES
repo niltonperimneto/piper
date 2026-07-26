@@ -7,10 +7,10 @@ piper/application.py
 piper/buttondialog.py
 piper/buttonspage.py
 piper/devicerow.py
+piper/devicestage.py
 piper/errorperspective.py
 piper/leddialog.py
 piper/ledspage.py
-piper/mousemap.py
 piper/mouseperspective.py
 piper/optionbutton.py
 piper/profilerow.py
