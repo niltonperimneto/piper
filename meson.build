@@ -1,9 +1,9 @@
 project('piper',
     version: '0.8',
     license: 'GPL-2.0-or-later',
-    meson_version: '>= 1.10.0')
+    meson_version: '>= 0.59.0')
 # The tag date of the project_version(), update when the version bumps.
-version_date='2025-12-08'
+version_date='2024-09-24'
 
 # The DBus API version of ratbagd that we are compatible with. Anything
 # higher or lower will not be compatible so make sure you bumpt that to the
@@ -52,15 +52,17 @@ if enable_runtime_dependency_checks
         'gi',
     ]
 
-    dependency('gtk4', version: '>= 4.0.0', required: true)
+    dependency('pygobject-3.0', required: true)
 else
     # external python modules that are required for building piper
     python_modules = ['lxml']
 endif
 
-# Gtk version required
+# Minimum Gtk version required at runtime. Keep this at the lowest version
+# the code actually uses (GtkColorDialogButton needs 4.10); libadwaita >= 1.7
+# is additionally required (AdwToggleGroup).
 gtk_major_version = 4
-gtk_minor_version = 21
+gtk_minor_version = 10
 
 prefix = get_option('prefix')
 datadir = join_paths(prefix, get_option('datadir'))
@@ -84,6 +86,7 @@ install_subdir('piper',
                exclude_directories: '__pycache__')
 
 config_piper = configuration_data()
+config_piper.set('version', meson.project_version())
 config_piper.set('pkgdatadir', pkgdatadir)
 config_piper.set('localedir', localedir)
 config_piper.set('gtk_major_version', gtk_major_version)
@@ -108,14 +111,10 @@ configure_file(input: 'piper.in',
                output: 'piper.devel',
                configuration: config_piper_devel)
 
-if meson.version().version_compare('>=0.59.0')
-    gnome.post_install(
-        gtk_update_icon_cache: true,
-        update_desktop_database: true
-    )
-else
-    meson.add_install_script('meson_install.sh')
-endif
+gnome.post_install(
+    gtk_update_icon_cache: true,
+    update_desktop_database: true
+)
 
 env_test = environment()
 # See: https://github.com/mesonbuild/meson/issues/3306.

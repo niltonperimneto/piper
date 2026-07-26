@@ -20,13 +20,13 @@ piper/resolutionspage.py
 piper/welcomeperspective.py
 piper/window.py
 
-data/ui/AboutDialog.ui.in
 data/ui/AdvancedPage.ui
 data/ui/ButtonDialog.ui
-data/ui/ButtonRow.ui
+data/ui/ButtonsPage.ui
 data/ui/DeviceRow.ui
 data/ui/ErrorPerspective.ui
 data/ui/LedDialog.ui
+data/ui/LedsPage.ui
 data/ui/MousePerspective.ui
 data/ui/OptionButton.ui
 data/ui/ProfileRow.ui
