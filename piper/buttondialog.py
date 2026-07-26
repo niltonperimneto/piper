@@ -3,7 +3,7 @@
 import sys
 
 from gettext import gettext as _
-from typing import List, Optional, Union
+from typing import Optional, Union
 
 from .ratbagd import RatbagdButton, RatbagdMacro, RatbagDeviceType
 
@@ -76,7 +76,7 @@ class ButtonDialog(Adw.Dialog):
     def __init__(
         self,
         ratbagd_button: RatbagdButton,
-        buttons: List[RatbagdButton],
+        buttons: list[RatbagdButton],
         device_type: RatbagDeviceType,
         *args,
         **kwargs,
@@ -139,7 +139,7 @@ class ButtonDialog(Adw.Dialog):
         )
         self.handedness_toggles.set_active_name("left" if left_handed else "right")
 
-    def _init_mapping_list_ui(self, buttons: List[RatbagdButton]) -> None:
+    def _init_mapping_list_ui(self, buttons: list[RatbagdButton]) -> None:
         self.stack.set_visible_child_name("overview")
 
         self.listbox.set_header_func(self._listbox_header_func)

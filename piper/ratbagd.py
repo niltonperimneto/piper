@@ -27,7 +27,7 @@ from enum import IntEnum
 from evdev import ecodes
 from gettext import gettext as _
 from gi.repository import Gio, GLib, GObject
-from typing import List, Optional, Tuple, Union
+from typing import Optional, Union
 
 
 # Deferred translations, see https://docs.python.org/3/library/gettext.html#deferred-translations
@@ -461,7 +461,7 @@ class RatbagdProfile(_RatbagdDBus):
         self._leds = [RatbagdLed(objpath) for objpath in result]
         self._subscribe_dirty(self._leds)
 
-    def _subscribe_dirty(self, objects: List[GObject.GObject]):
+    def _subscribe_dirty(self, objects: list[GObject.GObject]):
         for obj in objects:
             obj.connect("notify", self._on_obj_notify)
 
@@ -747,8 +747,8 @@ class RatbagdResolution(_RatbagdDBus):
 
     @staticmethod
     def _convert_resolution_from_dbus(
-        res: Union[int, Tuple[int, int]],
-    ) -> Union[Tuple[int], Tuple[int, int]]:
+        res: Union[int, tuple[int, int]],
+    ) -> Union[tuple[int], tuple[int, int]]:
         """
         Convert resolution from what D-Bus API returns - either an int or a tuple of two ints, to a tuple of either one or two ints.
         """

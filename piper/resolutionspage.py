@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import sys
-from typing import Dict, Optional
+from typing import Optional
 
 from .ratbagd import RatbagdDevice, RatbagdProfile, RatbagdResolution
 from .resolutionrow import ResolutionRow
@@ -35,7 +35,7 @@ class ResolutionsPage(Adw.PreferencesPage):
 
         self._device = device
         self._profile = profile
-        self._listbox_rows: Dict[RatbagdResolution, ResolutionRow] = {}
+        self._listbox_rows: dict[RatbagdResolution, ResolutionRow] = {}
 
         self._init_report_rates()
 

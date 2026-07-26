@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from gettext import gettext as _
-from typing import Tuple
 
 from .ratbagd import RatbagdLed
 
@@ -110,7 +109,7 @@ class LedDialog(Adw.Dialog):
         return self._MODES[active_name]
 
     @GObject.Property
-    def color(self) -> Tuple[float, float, float]:
+    def color(self) -> tuple[float, float, float]:
         rgba = self.colorbutton.get_rgba()
         return (rgba.red * 255.0, rgba.green * 255.0, rgba.blue * 255.0)
 

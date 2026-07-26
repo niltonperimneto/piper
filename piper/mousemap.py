@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import sys
-from typing import List, Optional, Tuple
+from typing import Optional
 
 import cairo
 import gi
@@ -82,7 +82,7 @@ class MouseMap(Gtk.Widget):
         self.spacing = spacing
         self._layer = layer
         self._device = ratbagd_device
-        self._children: List[_MouseMapChild] = []
+        self._children: list[_MouseMapChild] = []
         self._highlight_element: Optional[str] = None
 
         dimensions = self._handle.get_dimensions()
@@ -139,7 +139,7 @@ class MouseMap(Gtk.Widget):
                 child.widget.unparent()
                 break
 
-    def _content_extents(self) -> Tuple[int, int, int]:
+    def _content_extents(self) -> tuple[int, int, int]:
         # Returns the natural content extents as (width, height, left_offset),
         # where left_offset is the space taken by the children laid out to the
         # left of the SVG (including spacing).
@@ -162,14 +162,14 @@ class MouseMap(Gtk.Widget):
 
     def do_measure(
         self, orientation: Gtk.Orientation, _for_size: int
-    ) -> Tuple[int, int, int, int]:
+    ) -> tuple[int, int, int, int]:
         """Calculates the widget's size."""
         width, height, _left = self._content_extents()
         if orientation == Gtk.Orientation.VERTICAL:
             return height, height, -1, -1
         return width, width, -1, -1
 
-    def _translate_to_origin(self) -> Tuple[int, int]:
+    def _translate_to_origin(self) -> tuple[int, int]:
         # Returns the coordinates at which to draw the SVG so that the SVG
         # and its children are centered as a block within the allocation.
         width, height, left = self._content_extents()
@@ -242,7 +242,7 @@ class MouseMap(Gtk.Widget):
         element = self._svg_data.xpath(query, namespaces=_SVG_NAMESPACES)
         return element is not None and len(element) == 1 and element[0] is not None
 
-    def _get_svg_sub_geometry(self, svg_id: str) -> Tuple[bool, Gdk.Rectangle]:
+    def _get_svg_sub_geometry(self, svg_id: str) -> tuple[bool, Gdk.Rectangle]:
         # Helper method to get an SVG element's x- and y-coordinates, width and
         # height.
         ret = Gdk.Rectangle()

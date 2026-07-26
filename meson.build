@@ -135,6 +135,12 @@ test(
 )
 
 test(
+  'check-ui-files',
+  find_program('tests/check-ui-files.py'),
+  args : [meson.current_source_dir()],
+)
+
+test(
   'files-in-git',
   find_program('tests/check-files-in-git.sh'),
   args : [meson.current_source_dir()],

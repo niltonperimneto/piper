@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import List
 
 from .devicerow import DeviceRow
 from .ratbagd import RatbagdDevice
@@ -35,7 +34,7 @@ class WelcomePerspective(Adw.NavigationPage):
         self.init_template()
         self.listbox.set_sort_func(self._listbox_sort_func)
 
-    def set_devices(self, devices: List[RatbagdDevice]) -> None:
+    def set_devices(self, devices: list[RatbagdDevice]) -> None:
         """Sets the devices to present to the user.
 
         @param devices The devices to present, as [ratbagd.RatbagdDevice]
