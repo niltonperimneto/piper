@@ -12,12 +12,61 @@
 # - every Gtk.Template.Callback() in piper/*.py is referenced by a <signal>
 #   handler in the corresponding template .ui file, and vice versa;
 # - every template resource path used in piper/*.py maps to an existing .ui
-#   file that is listed in data/piper.gresource.xml.in.
+#   file that is listed in data/piper.gresource.xml.in;
+# - every style class referenced from a .ui file or from add_css_class() is
+#   either provided by libadwaita/GTK or defined in data/style.css (an unknown
+#   class is not an error at runtime, it simply does nothing, so nothing else
+#   catches a typo here).
 
 import ast
+import re
 import sys
 import xml.etree.ElementTree as ElementTree
 from pathlib import Path
+
+# Style classes libadwaita and GTK provide. Only the ones we actually use need
+# to be listed; anything else has to come from our own stylesheet.
+TOOLKIT_STYLE_CLASSES = {
+    "accent",
+    "background",
+    "body",
+    "boxed-list",
+    "boxed-list-separate",
+    "caption",
+    "caption-heading",
+    "card",
+    "circular",
+    "destructive-action",
+    "dimmed",
+    "document",
+    "error",
+    "flat",
+    "frame",
+    "heading",
+    "icon-dropshadow",
+    "inline",
+    "large-title",
+    "linked",
+    "lowres-icon",
+    "monospace",
+    "navigation-sidebar",
+    "numeric",
+    "opaque",
+    "osd",
+    "pill",
+    "property",
+    "raised",
+    "round",
+    "success",
+    "suggested-action",
+    "title-1",
+    "title-2",
+    "title-3",
+    "title-4",
+    "toolbar",
+    "view",
+    "warning",
+}
 
 errors = []
 
@@ -63,6 +112,35 @@ def parse_ui_files(ui_dir: Path):
             "handlers": handlers,
         }
     return ui_files
+
+
+def check_style_classes(ui_dir: Path, piper_dir: Path, stylesheet: Path) -> None:
+    # Classes our own stylesheet defines, i.e. every `.name` in a selector.
+    css = stylesheet.read_text()
+    defined = set(re.findall(r"\.([A-Za-z_][\w-]*)", css))
+    known = defined | TOOLKIT_STYLE_CLASSES
+
+    used = {}
+    for path in sorted(ui_dir.glob("*.ui")):
+        try:
+            root = ElementTree.parse(path).getroot()
+        except ElementTree.ParseError:
+            continue  # already reported
+        for style in root.iter("style"):
+            for child in style:
+                if child.tag == "class" and child.get("name"):
+                    used.setdefault(child.get("name"), path.name)
+
+    for path in sorted(piper_dir.glob("*.py")):
+        for match in re.finditer(r'add_css_class\(\s*"([\w-]+)"', path.read_text()):
+            used.setdefault(match.group(1), path.name)
+
+    for name, where in sorted(used.items()):
+        if name not in known:
+            error(
+                f"{where}: style class '{name}' is neither a known toolkit class "
+                f"nor defined in {stylesheet.name}"
+            )
 
 
 def parse_python_templates(piper_dir: Path):
@@ -132,9 +210,15 @@ def main() -> int:
     piper_dir = source_root / "piper"
     gresource = source_root / "data" / "piper.gresource.xml.in"
 
+    stylesheet = source_root / "data" / "style.css"
+
     ui_files = parse_ui_files(ui_dir)
     classes = parse_python_templates(piper_dir)
     gresource_text = gresource.read_text()
+
+    if "style.css" not in gresource_text:
+        error("data/style.css is missing from the gresource manifest")
+    check_style_classes(ui_dir, piper_dir, stylesheet)
 
     for gtype, info in classes.items():
         ui_name = info["resource"].rsplit("/", 1)[-1]

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.10"/>
+  <requires lib="gtk" version="4.14"/>
   <requires lib="libadwaita" version="1.7"/>
   <template class="ProfileRow" parent="AdwActionRow">
     <property name="activatable">True</property>

@@ -3,6 +3,7 @@
 from gettext import gettext as _
 
 from .ratbagd import RatbagdLed
+from .util.color import rgb255_to_rgba, rgba_to_rgb255
 
 import gi
 
@@ -96,10 +97,7 @@ class LedDialog(Adw.Dialog):
         self.settings_group.set_visible(mode is not RatbagdLed.Mode.OFF)
 
     def _get_led_color_as_rgba(self) -> Gdk.RGBA:
-        # Helper function to convert ratbagd's 0-255 color range to a Gdk.RGBA
-        # with a 0.0-1.0 color range.
-        red, green, blue = self._led.color
-        return Gdk.RGBA(red / 255.0, green / 255.0, blue / 255.0, 1.0)
+        return rgb255_to_rgba(self._led.color)
 
     @GObject.Property
     def mode(self) -> RatbagdLed.Mode:
@@ -109,9 +107,8 @@ class LedDialog(Adw.Dialog):
         return self._MODES[active_name]
 
     @GObject.Property
-    def color(self) -> tuple[float, float, float]:
-        rgba = self.colorbutton.get_rgba()
-        return (rgba.red * 255.0, rgba.green * 255.0, rgba.blue * 255.0)
+    def color(self) -> tuple[int, int, int]:
+        return rgba_to_rgb255(self.colorbutton.get_rgba())
 
     @GObject.Property
     def brightness(self) -> float:

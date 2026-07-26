@@ -8,10 +8,11 @@ import gi
 from .ratbagd import Ratbagd
 from .window import Window
 
+gi.require_version("Gdk", "4.0")
 gi.require_version("Gio", "2.0")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gio, GLib, Gtk  # noqa
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa
 
 
 class Application(Adw.Application):
@@ -37,6 +38,8 @@ class Application(Adw.Application):
         Adw.Application.do_startup(self)
         self._ratbagd: Optional[Ratbagd] = None
 
+        self._load_stylesheet()
+
         for name, callback in [("about", self._about), ("quit", self._quit)]:
             action = Gio.SimpleAction.new(name, None)
             action.connect("activate", callback)
@@ -44,6 +47,16 @@ class Application(Adw.Application):
 
         self.set_accels_for_action("app.quit", ["<Primary>q"])
         self.set_accels_for_action("win.advanced_settings", ["<Primary>comma"])
+
+    def _load_stylesheet(self) -> None:
+        display = Gdk.Display.get_default()
+        if display is None:
+            return
+        provider = Gtk.CssProvider()
+        provider.load_from_resource("/org/freedesktop/Piper/style.css")
+        Gtk.StyleContext.add_provider_for_display(
+            display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+        )
 
     def init_ratbagd(self) -> Ratbagd:
         if self._ratbagd is None:

@@ -7,7 +7,7 @@ import sys
 import gi
 
 from .ratbagd import RatbagdDevice
-from .svg import get_svg
+from .svg import get_product_name, get_svg
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
@@ -26,7 +26,9 @@ class DeviceRow(Adw.ActionRow):
         super().__init__(*args, **kwargs)
         self._device = device
 
-        self.set_title(device.name)
+        # The SVG lookup table knows most devices by a friendlier product name
+        # than the kernel reports; fall back to the kernel name when it doesn't.
+        self.set_title(get_product_name(device.model) or device.name)
         fw_version = device.firmware_version
         if fw_version:
             self.set_subtitle(_("Firmware {}").format(fw_version))

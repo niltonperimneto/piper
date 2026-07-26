@@ -9,6 +9,7 @@ from .ledspage import LedsPage
 from .profilerow import ProfileRow
 from .ratbagd import RatbagdDevice, RatbagdProfile
 from .resolutionspage import ResolutionsPage
+from .svg import get_product_name
 from .util.gobject import connect_signal_with_weak_ref
 
 import gi
@@ -59,7 +60,7 @@ class MousePerspective(Adw.NavigationPage):
 
     def set_device(self, device: RatbagdDevice) -> None:
         self._device = device
-        self.set_title(device.name)
+        self.set_title(get_product_name(device.model) or device.name)
 
         connect_signal_with_weak_ref(self, device, "resync", self._on_device_resync)
         connect_signal_with_weak_ref(

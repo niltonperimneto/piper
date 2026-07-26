@@ -59,10 +59,10 @@ else
 endif
 
 # Minimum Gtk version required at runtime. Keep this at the lowest version
-# the code actually uses (GtkColorDialogButton needs 4.10); libadwaita >= 1.7
-# is additionally required (AdwToggleGroup).
+# the code actually uses: GskPath (the DPI ladder and the device stage rings)
+# needs 4.14. libadwaita >= 1.7 is additionally required (AdwToggleGroup).
 gtk_major_version = 4
-gtk_minor_version = 10
+gtk_minor_version = 14
 
 prefix = get_option('prefix')
 datadir = join_paths(prefix, get_option('datadir'))

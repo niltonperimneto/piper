@@ -1,0 +1,52 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ *
+ * Piper's own styles. Anything libadwaita already provides is used from there;
+ * this file only covers what the device stage needs.
+ *
+ * Light/dark and high-contrast variants live in this one file behind media
+ * queries — libadwaita 1.9 deprecated the separate style-dark.css files.
+ */
+
+/* Foreground pairs for surfaces tinted at runtime by util/style.py, chosen by
+ * the perceived brightness of the tint so text stays legible either way. */
+.piper-on-light {
+  color: rgb(0 0 0 / 80%);
+}
+
+.piper-on-dark {
+  color: rgb(255 255 255 / 90%);
+}
+
+/* The device stage: the surface the device render and its callouts sit on.
+ * The background is supplied at runtime as a tint, so it is only given a shape
+ * and a transition here — the tint fades in rather than snapping. */
+.device-stage {
+  border-radius: 12px;
+  transition: background-image 300ms ease;
+}
+
+/* Callout buttons anchored to the device render. They sit on top of artwork,
+ * so they are quieter than a standard button until you interact with them. */
+.stage-chip {
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-weight: bold;
+}
+
+.stage-chip:hover {
+  background-color: alpha(currentColor, 0.12);
+}
+
+/* The chip's assignment label should not shift as values change length. */
+.stage-chip label {
+  font-feature-settings: "tnum" 1;
+}
+
+@media (prefers-contrast: more) {
+  /* The stage and its chips lean on background color alone; restore a border
+   * so they stay distinguishable in high contrast. */
+  .device-stage,
+  .stage-chip {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+}
