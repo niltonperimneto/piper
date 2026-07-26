@@ -1,55 +1,46 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!-- Created with Cambalache 0.96.3 -->
+<?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <!-- interface-name WelcomePerspective.ui -->
-  <requires lib="gtk" version="4.20"/>
-  <requires lib="libadwaita" version="1.8"/>
-  <template class="WelcomePerspective" parent="GtkBox">
-    <child>
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.7"/>
+  <template class="WelcomePerspective" parent="AdwNavigationPage">
+    <property name="title" translatable="yes">Select a Device</property>
+    <property name="tag">welcome</property>
+    <property name="child">
       <object class="AdwToolbarView">
-        <property name="hexpand">True</property>
-        <property name="vexpand">True</property>
+        <child type="top">
+          <object class="AdwHeaderBar">
+            <child type="end">
+              <object class="GtkMenuButton" id="button_menu">
+                <property name="icon-name">open-menu-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Main Menu</property>
+                <property name="primary">True</property>
+              </object>
+            </child>
+          </object>
+        </child>
         <property name="content">
           <object class="AdwStatusPage">
             <property name="icon-name">input-mouse-symbolic</property>
-            <property name="title" translatable="yes">Welcome</property>
-            <property name="description" translatable="yes">Select a device to configure it</property>
+            <property name="title" translatable="yes">Welcome to Piper</property>
+            <property name="description" translatable="yes">Select a device to configure</property>
             <property name="child">
-              <object class="GtkBox">
-                <property name="orientation">vertical</property>
-                <property name="halign">center</property>
-                <property name="margin-top">24</property> <!-- Add some spacing below description -->
-                <property name="width-request">400</property> <!-- Constrain width for better look -->
-                <child>
+              <object class="AdwClamp">
+                <property name="maximum-size">400</property>
+                <property name="tightening-threshold">300</property>
+                <property name="child">
                   <object class="GtkListBox" id="listbox">
                     <property name="selection-mode">none</property>
-                    <property name="tooltip-text" translatable="yes" context="A tooltip over the list of devices.">Select a device to configure it</property>
                     <signal name="row-activated" handler="_on_device_row_activated"/>
                     <style>
                       <class name="boxed-list"/>
                     </style>
                   </object>
-                </child>
+                </property>
               </object>
             </property>
           </object>
         </property>
-        <child type="top">
-          <object class="AdwHeaderBar" id="_titlebar">
-            <property name="title-widget">
-              <object class="AdwWindowTitle">
-                <property name="title" translatable="yes">Select a Device</property>
-              </object>
-            </property>
-            <child type="end">
-              <object class="GtkMenuButton" id="button_menu">
-                <property name="icon-name">open-menu-symbolic</property>
-                <property name="tooltip-text" translatable="yes">Main Menu</property>
-              </object>
-            </child>
-          </object>
-        </child>
       </object>
-    </child>
+    </property>
   </template>
 </interface>

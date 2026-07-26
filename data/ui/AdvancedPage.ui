@@ -1,37 +1,28 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.20"/>
-  <requires lib="libadwaita" version="1.8"/>
-  <template class="AdvancedPage" parent="GtkBox">
-    <property name="orientation">horizontal</property>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.7"/>
+  <template class="AdvancedDialog" parent="AdwPreferencesDialog">
+    <property name="title" translatable="yes">Preferences</property>
     <child>
-      <object class="GtkScrolledWindow">
-        <property name="hexpand">True</property>
-        <property name="vexpand">True</property>
-        <property name="hscrollbar-policy">never</property>
-        <property name="child">
+      <object class="AdwPreferencesPage">
+        <child>
           <object class="AdwPreferencesGroup">
-            <property name="title" translatable="yes">Advanced Settings</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-end">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-top">12</property>
-
+            <property name="title" translatable="yes">Advanced Device Settings</property>
             <child>
               <object class="AdwComboRow" id="debounce">
                 <property name="title" translatable="yes">Debounce Time</property>
+                <property name="subtitle" translatable="yes">In milliseconds</property>
               </object>
             </child>
-
             <child>
               <object class="AdwSwitchRow" id="angle_snapping">
                 <property name="title" translatable="yes">Angle Snapping</property>
+                <property name="subtitle" translatable="yes">Straighten small deviations in linear movement</property>
               </object>
             </child>
-
           </object>
-        </property>
+        </child>
       </object>
     </child>
   </template>

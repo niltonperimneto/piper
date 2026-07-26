@@ -1,65 +1,62 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!-- Created with Cambalache 0.96.3 -->
+<?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <!-- interface-name MousePerspective.ui -->
-  <requires lib="gtk" version="4.20"/>
-  <requires lib="libadwaita" version="1.8"/>
-  <template class="MousePerspective" parent="GtkBox">
-    <child>
-      <object class="AdwOverlaySplitView" id="split_view">
-        <property name="hexpand">True</property>
-        <property name="vexpand">True</property>
-        <property name="sidebar-position">start</property>
-        <property name="min-sidebar-width">300</property>
-        <property name="max-sidebar-width">400</property>
-
-        <property name="sidebar">
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.7"/>
+  <template class="MousePerspective" parent="AdwNavigationPage">
+    <property name="tag">mouse</property>
+    <property name="child">
+      <object class="AdwBreakpointBin">
+        <property name="width-request">360</property>
+        <property name="height-request">294</property>
+        <child>
+          <object class="AdwBreakpoint">
+            <condition>max-width: 550sp</condition>
+            <setter object="header_bar" property="title-widget"/>
+            <setter object="switcher_bar" property="reveal">True</setter>
+          </object>
+        </child>
+        <property name="child">
           <object class="AdwToolbarView">
             <child type="top">
-              <object class="AdwHeaderBar">
-                <child>
-                  <object class="GtkButton" id="button_back">
-                    <property name="icon-name">go-previous-symbolic</property>
-                    <property name="visible">False</property>
-                    <property name="tooltip-text" translatable="yes">Go back to device selection</property>
+              <object class="AdwHeaderBar" id="header_bar">
+                <property name="title-widget">
+                  <object class="AdwViewSwitcher" id="view_switcher">
+                    <property name="stack">view_stack</property>
+                    <property name="policy">wide</property>
                   </object>
-                </child>
-                <child>
+                </property>
+                <child type="start">
                   <object class="GtkMenuButton" id="button_profile">
-                    <property name="focusable">1</property>
-                    <property name="receives-default">1</property>
-                    <property name="tooltip-text" translatable="yes">Select another profile</property>
+                    <property name="tooltip-text" translatable="yes">Switch to another profile</property>
                     <property name="popover">
-                      <object class="GtkPopover" id="popover_profiles">
+                      <object class="GtkPopover">
                         <property name="child">
                           <object class="GtkBox">
                             <property name="orientation">vertical</property>
                             <property name="spacing">6</property>
+                            <property name="margin-top">6</property>
+                            <property name="margin-bottom">6</property>
+                            <property name="margin-start">6</property>
+                            <property name="margin-end">6</property>
                             <child>
                               <object class="GtkScrolledWindow">
+                                <property name="hscrollbar-policy">never</property>
+                                <property name="propagate-natural-height">True</property>
+                                <property name="max-content-height">360</property>
                                 <property name="child">
-                                  <object class="GtkViewport">
-                                    <property name="child">
-                                      <object class="GtkListBox" id="listbox_profiles">
-                                        <property name="tooltip-text" translatable="yes">Click to switch to another profile</property>
-                                        <property name="width-request">180</property>
-                                        <signal name="row-activated" handler="_on_profile_row_activated"/>
-                                      </object>
-                                    </property>
+                                  <object class="GtkListBox" id="listbox_profiles">
+                                    <property name="width-request">200</property>
+                                    <signal name="row-activated" handler="_on_profile_row_activated"/>
+                                    <style>
+                                      <class name="boxed-list"/>
+                                    </style>
                                   </object>
                                 </property>
-                                <property name="focusable">1</property>
-                                <property name="has-frame">1</property>
-                                <property name="propagate-natural-height">1</property>
-                                <property name="propagate-natural-width">1</property>
-                                <property name="vexpand">1</property>
                               </object>
                             </child>
                             <child>
                               <object class="GtkButton" id="add_profile_button">
-                                <property name="focusable">1</property>
-                                <property name="label" translatable="yes">Add profile</property>
-                                <property name="receives-default">1</property>
+                                <property name="label" translatable="yes">Add Profile</property>
                                 <property name="tooltip-text" translatable="yes">Add a new profile to the device</property>
                                 <signal name="clicked" handler="_on_add_profile_button_clicked"/>
                               </object>
@@ -70,12 +67,36 @@
                     </property>
                     <child>
                       <object class="GtkLabel" id="label_profile">
-                        <property name="justify">center</property>
-                        <property name="label">Profile 1</property>
+                        <property name="ellipsize">end</property>
+                        <property name="max-width-chars">20</property>
                       </object>
                     </child>
                   </object>
                 </child>
+                <child type="end">
+                  <object class="GtkMenuButton" id="button_menu">
+                    <property name="icon-name">open-menu-symbolic</property>
+                    <property name="tooltip-text" translatable="yes">Main Menu</property>
+                    <property name="primary">True</property>
+                  </object>
+                </child>
+                <child type="end">
+                  <object class="GtkButton" id="button_apply">
+                    <property name="label" translatable="yes">_Apply</property>
+                    <property name="use-underline">True</property>
+                    <property name="sensitive">False</property>
+                    <property name="tooltip-text" translatable="yes">Write the pending changes to the device</property>
+                    <signal name="clicked" handler="_on_apply_button_clicked"/>
+                    <style>
+                      <class name="suggested-action"/>
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child type="bottom">
+              <object class="AdwViewSwitcherBar" id="switcher_bar">
+                <property name="stack">view_stack</property>
               </object>
             </child>
             <property name="content">
@@ -85,39 +106,7 @@
             </property>
           </object>
         </property>
-
-        <property name="content">
-          <object class="AdwToolbarView">
-            <child type="top">
-              <object class="AdwHeaderBar">
-                <property name="title-widget">
-                  <object class="AdwViewSwitcherTitle" id="view_switcher_title">
-                    <property name="stack">view_stack</property>
-                    <property name="title" translatable="yes">Mouse Configuration</property>
-                  </object>
-                </property>
-
-                <child type="end">
-                  <object class="GtkMenuButton" id="button_menu">
-                    <property name="icon-name">open-menu-symbolic</property>
-                    <property name="tooltip-text" translatable="yes">Main Menu</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <property name="content">
-               <object class="GtkBox" id="mousemap_container">
-                 <property name="hexpand">True</property>
-                 <property name="halign">center</property>
-                 <property name="valign">center</property>
-                 <property name="margin-end">12</property>
-                 <property name="margin-start">12</property>
-               </object>
-            </property>
-          </object>
-        </property>
-
       </object>
-    </child>
+    </property>
   </template>
 </interface>

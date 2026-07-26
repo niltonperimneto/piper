@@ -30,7 +30,6 @@ data/ui/LedsPage.ui
 data/ui/MousePerspective.ui
 data/ui/OptionButton.ui
 data/ui/ProfileRow.ui
-data/ui/ResolutionRow.ui
 data/ui/ResolutionsPage.ui
 data/ui/WelcomePerspective.ui
 data/ui/Window.ui

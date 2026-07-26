@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gresources>
     <gresource prefix="/org/freedesktop/Piper">
-        <file>404.svg</file>
         <file>enter-keyboard-shortcut.svg</file>
-        <file>led-off.svg</file>
         <file>svgs/svg-lookup.ini</file>
 
         <file preprocess="xml-stripblanks">ui/AdvancedPage.ui</file>
@@ -16,7 +14,6 @@
         <file preprocess="xml-stripblanks">ui/MousePerspective.ui</file>
         <file preprocess="xml-stripblanks">ui/OptionButton.ui</file>
         <file preprocess="xml-stripblanks">ui/ProfileRow.ui</file>
-        <file preprocess="xml-stripblanks">ui/ResolutionRow.ui</file>
         <file preprocess="xml-stripblanks">ui/ResolutionsPage.ui</file>
         <file preprocess="xml-stripblanks">ui/WelcomePerspective.ui</file>
         <file preprocess="xml-stripblanks">ui/Window.ui</file>

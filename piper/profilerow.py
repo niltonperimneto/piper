@@ -1,53 +1,45 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import sys
+from gettext import gettext as _
 from typing import Optional
 
 import gi
 
-from piper.ratbagd import RatbagdProfile
-
+from .ratbagd import RatbagdProfile
 from .util.gobject import connect_signal_with_weak_ref
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GObject, Gtk  # noqa
+gi.require_version("Adw", "1")
+from gi.repository import GObject, Gtk, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ProfileRow.ui")
-class ProfileRow(Gtk.ListBoxRow):
-    """A Gtk.ListBoxRow subclass containing the widgets to display a profile in
-    the profile poper."""
+class ProfileRow(Adw.ActionRow):
+    """An Adw.ActionRow to display a profile in the profile popover."""
 
     __gtype_name__ = "ProfileRow"
 
-    title: Gtk.Label = Gtk.Template.Child()  # type: ignore
-
     def __init__(self, profile: RatbagdProfile, *args, **kwargs) -> None:
-        Gtk.ListBoxRow.__init__(self, *args, **kwargs)
+        super().__init__(*args, **kwargs)
         self._profile = profile
         connect_signal_with_weak_ref(
-            self, self._profile, "notify::disabled", self._on_profile_notify_disabled
+            self, profile, "notify::disabled", self._on_profile_notify_disabled
         )
 
-        name = profile.name
-        if not name:
-            name = f"Profile {profile.index}"
-
-        self.title.set_text(name)
-        self
+        self.set_title(profile.name or _("Profile {}").format(profile.index + 1))
         self.set_visible(not profile.disabled)
 
     def _on_profile_notify_disabled(
-        self, profile: RatbagdProfile, pspec: Optional[GObject.ParamSpec]
+        self, profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
         self.set_visible(not profile.disabled)
 
     @Gtk.Template.Callback("_on_delete_button_clicked")
-    def _on_delete_button_clicked(self, button: Gtk.Button) -> None:
+    def _on_delete_button_clicked(self, _button: Gtk.Button) -> None:
         if not self._profile.is_active:
             self._profile.disabled = True
         else:
-            # TODO: display this in the app
             print("Trying to disable the active profile", file=sys.stderr)
 
     def set_active(self) -> None:
@@ -56,7 +48,7 @@ class ProfileRow(Gtk.ListBoxRow):
 
     @GObject.Property
     def name(self) -> str:
-        return self.title.get_text()
+        return self.get_title()
 
     @GObject.Property
     def profile(self) -> RatbagdProfile:

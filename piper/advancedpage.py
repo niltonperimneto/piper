@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-import sys
 from typing import Optional
+
 import gi
 
-from .mousemap import MouseMap
-from .ratbagd import RatbagdDevice, RatbagdProfile
+from .ratbagd import RatbagdProfile
 from .util.gobject import connect_signal_with_weak_ref
 
 gi.require_version("Gtk", "4.0")
@@ -14,104 +13,82 @@ from gi.repository import GObject, Gtk, Adw  # noqa: E402
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/AdvancedPage.ui")
-class AdvancedPage(Gtk.Box):
-    """
-    Advanced settings stack.
-    """
+class AdvancedDialog(Adw.PreferencesDialog):
+    """The preferences dialog exposing the advanced device settings."""
 
-    __gtype_name__ = "AdvancedPage"
+    __gtype_name__ = "AdvancedDialog"
 
     angle_snapping: Adw.SwitchRow = Gtk.Template.Child()  # type: ignore
     debounce: Adw.ComboRow = Gtk.Template.Child()  # type: ignore
 
-    def __init__(
-        self, device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
-    ) -> None:
-        """Instantiates a new AdvancedPage."""
+    def __init__(self, profile: RatbagdProfile, *args, **kwargs) -> None:
+        """Instantiates a new AdvancedDialog."""
         super().__init__(*args, **kwargs)
         self.init_template()
 
         self._profile = profile
 
-        # AdwComboRow handles model internally if we use a simple string list,
-        # but to set it up we need a Gtk.StringList
-        debounces_str = [str(ms) for ms in profile.debounces]
-        self.debounce.set_model(Gtk.StringList.new(debounces_str))
-        
-        self._handler_debounce = self.debounce.connect(
-            "notify::selected", self._on_debounce_combo_changed
+        self.debounce.set_visible(len(profile.debounces) > 0)
+        self.debounce.set_model(
+            Gtk.StringList.new([str(ms) for ms in profile.debounces])
         )
-
-        self._profile_debounce_time_changed_handler = connect_signal_with_weak_ref(
+        self._debounce_handler = self.debounce.connect(
+            "notify::selected", self._on_debounce_selected
+        )
+        self._profile_debounce_handler = connect_signal_with_weak_ref(
             self,
-            self._profile,
+            profile,
             "notify::debounce",
-            self._on_profile_debounce_time_changed,
+            self._on_profile_debounce_changed,
         )
-        self._update_widget_debounce_time()
+        self._update_widget_debounce()
 
-        profile = self._profile
-
-        # AdwSwitchRow uses active property like Switch
-        self._angle_snapping_switch_handler = self.angle_snapping.connect(
-            "notify::active", self._on_angle_snapping_switch_state_set
+        self.angle_snapping.set_visible(profile.angle_snapping != -1)
+        self._angle_snapping_handler = self.angle_snapping.connect(
+            "notify::active", self._on_angle_snapping_toggled
         )
-
-        self.angle_snapping.set_sensitive(profile.angle_snapping != -1)
-
-        self._profile_angle_snapping_changed_handler = connect_signal_with_weak_ref(
+        self._profile_angle_snapping_handler = connect_signal_with_weak_ref(
             self,
-            self._profile,
+            profile,
             "notify::angle-snapping",
             self._on_profile_angle_snapping_changed,
         )
         self._update_widget_angle_snapping()
 
-
-    def set_mouse_map(self, mousemap) -> None:
-        """Configures the shared mousemap for this page."""
-        pass
-
-
-
-    def _on_profile_debounce_time_changed(
-        self, profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
+    def _on_profile_debounce_changed(
+        self, _profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
-        self._update_widget_debounce_time()
+        self._update_widget_debounce()
 
-    def _update_widget_debounce_time(self) -> None:
+    def _update_widget_debounce(self) -> None:
         profile = self._profile
-
-        with self.debounce.handler_block(self._handler_debounce):
+        with self.debounce.handler_block(self._debounce_handler):
             if profile.debounce in profile.debounces:
-                idx = profile.debounces.index(profile.debounce)
-                self.debounce.set_selected(idx)
-            else:
+                self.debounce.set_selected(profile.debounces.index(profile.debounce))
+            elif len(profile.debounces) > 0:
                 self.debounce.set_selected(0)
 
-    def _on_debounce_combo_changed(self, row: Adw.ComboRow, _pspec: GObject.ParamSpec) -> None:
-        idx = row.get_selected()
-        if idx == -1: return 
-        
-        profile = self._profile
-        # Only notify if valid index
-        if idx < len(profile.debounces):
-            with profile.handler_block(self._profile_debounce_time_changed_handler):
-                profile.debounce = profile.debounces[idx]
-
-    def _on_angle_snapping_switch_state_set(
-        self, row: Adw.SwitchRow, pspec: GObject.ParamSpec
+    def _on_debounce_selected(
+        self, row: Adw.ComboRow, _pspec: GObject.ParamSpec
     ) -> None:
-        state = row.get_active()
+        index = row.get_selected()
         profile = self._profile
-        with profile.handler_block(self._profile_angle_snapping_changed_handler):
-            profile.angle_snapping = 1 if state else 0
+        if index < len(profile.debounces):
+            with profile.handler_block(self._profile_debounce_handler):
+                profile.debounce = profile.debounces[index]
+
+    def _on_angle_snapping_toggled(
+        self, row: Adw.SwitchRow, _pspec: GObject.ParamSpec
+    ) -> None:
+        profile = self._profile
+        with profile.handler_block(self._profile_angle_snapping_handler):
+            profile.angle_snapping = 1 if row.get_active() else 0
 
     def _on_profile_angle_snapping_changed(
-        self, profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
+        self, _profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
         self._update_widget_angle_snapping()
 
     def _update_widget_angle_snapping(self) -> None:
-        with self.angle_snapping.handler_block(self._angle_snapping_switch_handler):
+        with self.angle_snapping.handler_block(self._angle_snapping_handler):
             self.angle_snapping.set_active(self._profile.angle_snapping == 1)

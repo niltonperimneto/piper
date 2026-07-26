@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-from typing import List, Optional
+from typing import List
 
 from .devicerow import DeviceRow
 from .ratbagd import RatbagdDevice
@@ -13,7 +13,7 @@ from gi.repository import GObject, Gtk, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/WelcomePerspective.ui")
-class WelcomePerspective(Gtk.Box):
+class WelcomePerspective(Adw.NavigationPage):
     """The perspective to show a selection of devices."""
 
     __gtype_name__ = "WelcomePerspective"
@@ -28,14 +28,12 @@ class WelcomePerspective(Gtk.Box):
 
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
     button_menu: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
-    _titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, *args, **kwargs) -> None:
         """Instantiates a new WelcomePerspective."""
         super().__init__(*args, **kwargs)
         self.init_template()
         self.listbox.set_sort_func(self._listbox_sort_func)
-        self.listbox.set_header_func(self._listbox_header_func)
 
     def set_devices(self, devices: List[RatbagdDevice]) -> None:
         """Sets the devices to present to the user.
@@ -43,8 +41,8 @@ class WelcomePerspective(Gtk.Box):
         @param devices The devices to present, as [ratbagd.RatbagdDevice]
         """
         while child := self.listbox.get_first_child():
-             self.listbox.remove(child)
-             
+            self.listbox.remove(child)
+
         for device in devices:
             self.add_device(device)
 
@@ -63,34 +61,13 @@ class WelcomePerspective(Gtk.Box):
         child = self.listbox.get_first_child()
         while child:
             next_child = child.get_next_sibling()
-            if isinstance(child, DeviceRow) and child._device is device:
+            if isinstance(child, DeviceRow) and child.device is device:
                 self.listbox.remove(child)
                 break
             child = next_child
 
-    @GObject.Property
-    def name(self) -> str:
-        """The name of this perspective."""
-        return "welcome_perspective"
-
-    @GObject.Property
-    def titlebar(self) -> Gtk.Widget:
-        """The titlebar to this perspective."""
-        return self._titlebar
-
-    @GObject.Property
-    def can_go_back(self) -> bool:
-        """Whether this perspective wants a back button to be displayed in case
-        there is more than one connected device."""
-        return False
-
-    @GObject.Property
-    def can_shutdown(self) -> bool:
-        """Whether this perspective can safely shutdown."""
-        return True
-
     @Gtk.Template.Callback("_on_device_row_activated")
-    def _on_device_row_activated(self, listbox: Gtk.ListBox, row: DeviceRow) -> None:
+    def _on_device_row_activated(self, _listbox: Gtk.ListBox, row: DeviceRow) -> None:
         self.emit("device-selected", row.device)
 
     def _listbox_sort_func(self, row1: DeviceRow, row2: DeviceRow) -> int:
@@ -101,10 +78,3 @@ class WelcomePerspective(Gtk.Box):
         if name1 == name2:
             return 0
         return 1
-
-    def _listbox_header_func(
-        self, row: Gtk.ListBoxRow, before: Optional[Gtk.ListBoxRow]
-    ) -> None:
-        if before is not None:
-            separator = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
-            row.set_header(separator)

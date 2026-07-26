@@ -1,138 +1,42 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!-- Created with Cambalache 0.96.3 -->
+<?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <!-- interface-name ResolutionsPage.ui -->
-  <requires lib="gtk" version="4.20"/>
-  <template class="ResolutionsPage" parent="GtkScrolledWindow">
-    <property name="hscrollbar-policy">never</property>
-    <property name="child">
-      <object class="GtkBox">
-        <property name="orientation">vertical</property>
-        <property name="spacing">24</property>
-        <property name="margin-bottom">12</property>
-        <property name="margin-end">12</property>
-        <property name="margin-start">12</property>
-        <property name="margin-top">12</property>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.7"/>
+  <template class="ResolutionsPage" parent="AdwPreferencesPage">
+    <child>
+      <object class="AdwPreferencesGroup" id="resolutions_group">
+        <property name="title" translatable="yes">Resolutions</property>
         <child>
-          <object class="AdwPreferencesGroup">
+          <object class="GtkListBox" id="resolutions_listbox">
+            <property name="selection-mode">none</property>
+            <signal name="row-activated" handler="_on_row_activated"/>
+            <style>
+              <class name="boxed-list"/>
+            </style>
             <child>
-              <object class="GtkListBox" id="listbox">
-                <property name="selection-mode">single</property>
-                <signal name="row-activated" handler="on_row_activated"/>
-                <child>
-                  <object class="GtkListBoxRow" id="add_resolution_row">
-                    <property name="child">
-                      <object class="GtkBox">
-                        <property name="hexpand">1</property>
-                        <property name="margin-bottom">6</property>
-                        <property name="margin-end">6</property>
-                        <property name="margin-start">6</property>
-                        <property name="margin-top">6</property>
-                        <child>
-                          <object class="GtkImage">
-                            <property name="halign">center</property>
-                            <property name="hexpand">1</property>
-                            <property name="icon-name">list-add-symbolic</property>
-                          </object>
-                        </child>
-                      </object>
-                    </property>
-                    <property name="focusable">1</property>
-                    <property name="tooltip-text" translatable="yes">Add a new resolution to the profile</property>
-                  </object>
-                </child>
-                <style>
-                  <class name="boxed-list"/>
-                </style>
+              <object class="AdwButtonRow" id="add_resolution_row">
+                <property name="title" translatable="yes">Add Resolution</property>
+                <property name="start-icon-name">list-add-symbolic</property>
+                <property name="tooltip-text" translatable="yes">Add a new resolution to the profile</property>
               </object>
             </child>
           </object>
         </child>
-
+      </object>
+    </child>
+    <child>
+      <object class="AdwPreferencesGroup" id="report_rate_group">
+        <property name="title" translatable="yes">Polling Rate</property>
+        <property name="description" translatable="yes">How often the device reports movement, in Hz</property>
         <child>
-          <object class="AdwPreferencesGroup">
-            <child>
-                <object class="AdwActionRow">
-                <property name="child">
-                    <object class="GtkBox">
-                    <property name="orientation">vertical</property>
-                    <property name="spacing">12</property>
-                    <property name="margin-top">12</property>
-                    <property name="margin-bottom">12</property>
-                    <child>
-                        <object class="GtkLabel">
-                        <property name="label" translatable="yes">Polling Rate</property>
-                        <property name="halign">center</property>
-                        <style>
-                            <class name="title"/>
-                        </style>
-                        </object>
-                    </child>
-                    <child>
-                        <object class="GtkLabel">
-                        <property name="label" translatable="yes">The rate at which the device reports movement.</property>
-                        <property name="halign">center</property>
-                        <property name="wrap">True</property>
-                        <property name="justify">center</property>
-                        <style>
-                            <class name="subtitle"/>
-                        </style>
-                        </object>
-                    </child>
-                    <child>
-                        <object class="GtkBox" id="rate_button_box">
-                        <property name="halign">center</property>
-                        <property name="homogeneous">True</property>
-                        <style>
-                            <class name="linked"/>
-                        </style>
-                        <child>
-                            <object class="GtkToggleButton" id="rate_125">
-                            <property name="label">125</property>
-                            <property name="focusable">True</property>
-                            </object>
-                        </child>
-                        <child>
-                            <object class="GtkToggleButton" id="rate_250">
-                            <property name="label">250</property>
-                            <property name="focusable">True</property>
-                            <property name="group">rate_125</property>
-                            </object>
-                        </child>
-                        <child>
-                            <object class="GtkToggleButton" id="rate_500">
-                            <property name="label">500</property>
-                            <property name="focusable">True</property>
-                            <property name="group">rate_125</property>
-                            </object>
-                        </child>
-                        <child>
-                            <object class="GtkToggleButton" id="rate_1000">
-                            <property name="label">1000</property>
-                            <property name="focusable">True</property>
-                            <property name="group">rate_125</property>
-                            </object>
-                        </child>
-                        </object>
-                    </child>
-                    </object>
-                </property>
-                </object>
-            </child>
+          <object class="AdwToggleGroup" id="report_rate_toggles">
+            <property name="halign">start</property>
+            <style>
+              <class name="round"/>
+            </style>
           </object>
         </child>
-
       </object>
-    </property>
-    <style>
-      <class name="navigation-sidebar"/>
-    </style>
-    <style>
-      row.active-resolution {
-        background-color: alpha(@theme_selected_bg_color, 0.4);
-        color: @theme_fg_color;
-      }
-    </style>
+    </child>
   </template>
 </interface>

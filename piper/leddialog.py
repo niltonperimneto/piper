@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from gettext import gettext as _
 from typing import Tuple
 
 from .ratbagd import RatbagdLed
@@ -13,8 +14,7 @@ from gi.repository import Adw, Gdk, GObject, Gtk  # noqa
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/LedDialog.ui")
 class LedDialog(Adw.Dialog):
-    """An Adw.Dialog subclass to implement the dialog that shows the
-    configuration options for the LED effects."""
+    """An Adw.Dialog to configure the color and effect of an LED."""
 
     __gtype_name__ = "LedDialog"
 
@@ -24,13 +24,21 @@ class LedDialog(Adw.Dialog):
 
     adjustment_brightness: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
     adjustment_effect_duration: Gtk.Adjustment = Gtk.Template.Child()  # type: ignore
-    colorbutton: Gtk.ColorButton = Gtk.Template.Child()  # type: ignore
-    colorchooser: Gtk.ColorChooserWidget = Gtk.Template.Child()  # type: ignore
-    led_off_image: Gtk.Image = Gtk.Template.Child()  # type: ignore
-    stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
-    titlebar: Adw.HeaderBar = Gtk.Template.Child()  # type: ignore
-    cancel: Gtk.Button = Gtk.Template.Child()  # type: ignore
     apply: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    cancel: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    colorbutton: Gtk.ColorDialogButton = Gtk.Template.Child()  # type: ignore
+    mode_toggles: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
+    row_brightness: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    row_color: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
+    row_effect_duration: Adw.SpinRow = Gtk.Template.Child()  # type: ignore
+    settings_group: Adw.PreferencesGroup = Gtk.Template.Child()  # type: ignore
+
+    _MODES = {
+        "solid": RatbagdLed.Mode.ON,
+        "cycle": RatbagdLed.Mode.CYCLE,
+        "breathing": RatbagdLed.Mode.BREATHING,
+        "off": RatbagdLed.Mode.OFF,
+    }
 
     def __init__(self, ratbagd_led: RatbagdLed, *args, **kwargs) -> None:
         """Instantiates a new LedDialog.
@@ -41,71 +49,69 @@ class LedDialog(Adw.Dialog):
         self.init_template()
 
         self._led = ratbagd_led
-        self._modes = {
-            "solid": RatbagdLed.Mode.ON,
-            "cycle": RatbagdLed.Mode.CYCLE,
-            "breathing": RatbagdLed.Mode.BREATHING,
-            "off": RatbagdLed.Mode.OFF,
-        }
 
-        # Connect HeaderBar buttons to response signal
         self.cancel.connect(
-            "clicked", lambda _: self.emit("response", Gtk.ResponseType.CANCEL)
+            "clicked", lambda _button: self.emit("response", Gtk.ResponseType.CANCEL)
         )
         self.apply.connect(
-            "clicked", lambda _: self.emit("response", Gtk.ResponseType.APPLY)
+            "clicked", lambda _button: self.emit("response", Gtk.ResponseType.APPLY)
         )
 
-        mode = self._led.mode
-        for k, v in self._modes.items():
-            if mode == v:
-                self.stack.set_visible_child_name(k)
-            if v not in self._led.modes:
-                child = self.stack.get_child_by_name(k)
-                assert child is not None
-                child.set_visible(False)
-        rgba = self._get_led_color_as_rgba()
-        self.colorchooser.set_rgba(rgba)
-        self.colorbutton.set_rgba(rgba)
+        labels = {
+            "solid": _("Solid"),
+            "cycle": _("Cycle"),
+            "breathing": _("Breathing"),
+            "off": _("Off"),
+        }
+        for name, mode in self._MODES.items():
+            if mode in self._led.modes:
+                self.mode_toggles.add(Adw.Toggle(name=name, label=labels[name]))
+
+        self.mode_toggles.connect("notify::active-name", self._on_mode_changed)
+        for name, mode in self._MODES.items():
+            if mode == self._led.mode:
+                self.mode_toggles.set_active_name(name)
+                break
+
+        self.colorbutton.set_rgba(self._get_led_color_as_rgba())
         self.adjustment_brightness.set_value(self._led.brightness)
         self.adjustment_effect_duration.set_value(self._led.effect_duration)
+        self._update_row_visibility()
 
-        self.led_off_image.add_css_class("led-off-image")
-        sp = Gtk.CssProvider()
-        sp.load_from_data(b".led-off-image { background: #565854}")
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            sp,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+    def _on_mode_changed(
+        self, _toggles: Adw.ToggleGroup, _pspec: GObject.ParamSpec
+    ) -> None:
+        self._update_row_visibility()
+
+    def _update_row_visibility(self) -> None:
+        mode = self.mode
+        self.row_color.set_visible(
+            mode in (RatbagdLed.Mode.ON, RatbagdLed.Mode.BREATHING)
         )
-
-    @Gtk.Template.Callback("_on_change_value")
-    def _on_change_value(
-        self, scale: Gtk.Scale, _scroll: Gtk.ScrollType, value: float
-    ) -> bool:
-        # Work around the Gtk.Scale not snapping to its step increment.
-        step = scale.get_adjustment().get_step_increment()
-        scale.set_value(int(round(value / step) * step))
-        return True
+        self.row_brightness.set_visible(
+            mode in (RatbagdLed.Mode.CYCLE, RatbagdLed.Mode.BREATHING)
+        )
+        self.row_effect_duration.set_visible(
+            mode in (RatbagdLed.Mode.CYCLE, RatbagdLed.Mode.BREATHING)
+        )
+        self.settings_group.set_visible(mode is not RatbagdLed.Mode.OFF)
 
     def _get_led_color_as_rgba(self) -> Gdk.RGBA:
         # Helper function to convert ratbagd's 0-255 color range to a Gdk.RGBA
         # with a 0.0-1.0 color range.
-        r, g, b = self._led.color
-        return Gdk.RGBA(r / 255.0, g / 255.0, b / 255.0, 1.0)
+        red, green, blue = self._led.color
+        return Gdk.RGBA(red / 255.0, green / 255.0, blue / 255.0, 1.0)
 
     @GObject.Property
     def mode(self) -> RatbagdLed.Mode:
-        visible_child = self.stack.get_visible_child_name()
-        assert visible_child is not None
-        return self._modes[visible_child]
+        active_name = self.mode_toggles.get_active_name()
+        if active_name is None:
+            return self._led.mode
+        return self._MODES[active_name]
 
     @GObject.Property
     def color(self) -> Tuple[float, float, float]:
-        if self.mode == RatbagdLed.Mode.ON:
-            rgba = self.colorchooser.get_rgba()
-        else:
-            rgba = self.colorbutton.get_rgba()
+        rgba = self.colorbutton.get_rgba()
         return (rgba.red * 255.0, rgba.green * 255.0, rgba.blue * 255.0)
 
     @GObject.Property

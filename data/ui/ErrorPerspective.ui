@@ -1,65 +1,42 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!-- Created with Cambalache 0.96.3 -->
+<?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <!-- interface-name ErrorPerspective.ui -->
-  <requires lib="gtk" version="4.20"/>
-  <requires lib="libadwaita" version="1.8"/>
-  <template class="ErrorPerspective" parent="GtkBox">
-    <child>
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.7"/>
+  <template class="ErrorPerspective" parent="AdwNavigationPage">
+    <property name="title">Piper</property>
+    <property name="tag">error</property>
+    <property name="child">
       <object class="AdwToolbarView">
-        <property name="hexpand">True</property>
-        <property name="vexpand">True</property>
-        <property name="content">
-          <object class="AdwStatusPage">
-            <property name="icon-name">dialog-error-symbolic</property>
-            <property name="title" translatable="yes">Something Went Wrong</property>
-            <!-- Description/Child will be set dynamically or via properties -->
-            <property name="child">
-              <object class="GtkBox">
-                <property name="orientation">vertical</property>
-                <property name="halign">center</property>
-                <property name="spacing">12</property>
-                <child>
-                   <object class="GtkLabel" id="label_error">
-                    <property name="label">Error message</property>
-                     <attributes>
-                      <attribute name="scale" value="1.5"/>
-                      <attribute name="weight" value="bold"/>
-                    </attributes>
-                     <style>
-                      <class name="title-2"/>
-                    </style>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkLabel" id="label_detail">
-                    <property name="label">Error detail message</property>
-                    <property name="wrap">1</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
-                  </object>
-                </child>
-              </object>
-            </property>
-          </object>
-        </property>
         <child type="top">
-          <object class="AdwHeaderBar" id="_titlebar">
-            <property name="title-widget">
-              <object class="AdwWindowTitle">
-                <property name="title" translatable="yes">Uh Oh! Something went wrong…</property>
-              </object>
-            </property>
+          <object class="AdwHeaderBar">
             <child type="end">
               <object class="GtkMenuButton" id="button_menu">
                 <property name="icon-name">open-menu-symbolic</property>
                 <property name="tooltip-text" translatable="yes">Main Menu</property>
+                <property name="primary">True</property>
               </object>
             </child>
           </object>
         </child>
+        <property name="content">
+          <object class="AdwStatusPage" id="status_page">
+            <property name="icon-name">dialog-error-symbolic</property>
+            <property name="child">
+              <object class="GtkButton">
+                <property name="label" translatable="yes">_Troubleshooting</property>
+                <property name="use-underline">True</property>
+                <property name="halign">center</property>
+                <property name="tooltip-text" translatable="yes">Open the Piper wiki for help</property>
+                <signal name="clicked" handler="_on_help_clicked"/>
+                <style>
+                  <class name="pill"/>
+                  <class name="suggested-action"/>
+                </style>
+              </object>
+            </property>
+          </object>
+        </property>
       </object>
-    </child>
+    </property>
   </template>
 </interface>

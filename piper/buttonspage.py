@@ -22,11 +22,14 @@ from gi.repository import Gtk, GObject, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonsPage.ui")
-class ButtonsPage(Gtk.ScrolledWindow):
-    """The second stack page, exposing the button configuration."""
+class ButtonsPage(Adw.Bin):
+    """The stack page exposing the button configuration, with the mouse map
+    and a configure button per physical button."""
 
     __gtype_name__ = "ButtonsPage"
-    
+
+    scrolled_window: Gtk.ScrolledWindow = Gtk.Template.Child()  # type: ignore
+
     def __init__(
         self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
@@ -38,31 +41,31 @@ class ButtonsPage(Gtk.ScrolledWindow):
         self._profile = profile
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
 
-    def set_mouse_map(self, mousemap) -> None:
-        mousemap.clear_children()
-        
-        # Add OptionButtons to the shared mousemap
-        for ratbagd_button in self._profile.buttons:
+        self._mousemap = MouseMap("#Buttons", ratbagd_device, spacing=20)
+        self._mousemap.set_halign(Gtk.Align.CENTER)
+        self._mousemap.set_valign(Gtk.Align.CENTER)
+        self._mousemap.set_margin_top(24)
+        self._mousemap.set_margin_bottom(24)
+        self._mousemap.set_margin_start(24)
+        self._mousemap.set_margin_end(24)
+        self.scrolled_window.set_child(self._mousemap)
+
+        for ratbagd_button in profile.buttons:
             button = OptionButton()
             self._on_button_mapping_changed(ratbagd_button, None, button)
             button.connect("clicked", self._on_button_clicked, ratbagd_button)
-            # Link signals to update label on map
             connect_signal_with_weak_ref(
-                self, ratbagd_button, "notify::mapping", self._on_button_mapping_changed, button
+                self,
+                ratbagd_button,
+                "notify::action-type",
+                self._on_button_mapping_changed,
+                button,
             )
-            # ... and others (special, macro, etc) - existing logic
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::special", self._on_button_mapping_changed, button)
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::macro", self._on_button_mapping_changed, button)
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::key", self._on_button_mapping_changed, button)
-            connect_signal_with_weak_ref(self, ratbagd_button, "notify::action-type", self._on_button_mapping_changed, button)
 
-            mousemap.add(button, f"#button{ratbagd_button.index}")
+            self._mousemap.add(button, f"#button{ratbagd_button.index}")
             self._sizegroup.add_widget(button)
 
-
-
-    def _get_label_for_button(self, ratbagd_button) -> str:
-        # Reuse logic from _on_button_mapping_changed but return string
+    def _get_label_for_button(self, ratbagd_button: RatbagdButton) -> str:
         action_type = ratbagd_button.action_type
         if action_type == RatbagdButton.ActionType.BUTTON:
             if ratbagd_button.mapping - 1 in RatbagdButton.BUTTON_DESCRIPTION:
@@ -87,25 +90,16 @@ class ButtonsPage(Gtk.ScrolledWindow):
         _pspec: Optional[GObject.ParamSpec],
         optionbutton: OptionButton,
     ) -> None:
-        label = self._get_label_for_button(ratbagd_button)
-        optionbutton.set_label(label)
-
-
+        optionbutton.set_label(self._get_label_for_button(ratbagd_button))
 
     def _on_button_clicked(
-        self, button: OptionButton, ratbagd_button: RatbagdButton
+        self, _button: OptionButton, ratbagd_button: RatbagdButton
     ) -> None:
-        self._open_dialog(ratbagd_button)
-
-    def _open_dialog(self, ratbagd_button):
-        # Presents the ButtonDialog
-        buttons = self._profile.buttons
-        device_type = self._device.device_type
         dialog = ButtonDialog(
             ratbagd_button,
-            buttons,
-            device_type,
-            title=_("Configure button {}").format(ratbagd_button.index),
+            self._profile.buttons,
+            self._device.device_type,
+            title=_("Button {}").format(ratbagd_button.index + 1),
         )
         dialog.connect("response", self._on_dialog_response, ratbagd_button)
         dialog.present(self.get_root())
@@ -124,8 +118,8 @@ class ButtonsPage(Gtk.ScrolledWindow):
                     ButtonDialog.LEFT_HANDED_MODE,
                     ButtonDialog.RIGHT_HANDED_MODE,
                 ]:
-                    left = self._find_button_type(0)
-                    right = self._find_button_type(1)
+                    left = self._find_button_by_index(0)
+                    right = self._find_button_by_index(1)
                     if left is None or right is None:
                         return
                     if dialog.mapping == ButtonDialog.LEFT_HANDED_MODE:
@@ -143,16 +137,17 @@ class ButtonsPage(Gtk.ScrolledWindow):
                 lower = RatbagdButton.ActionSpecial.PROFILE_CYCLE_UP
                 upper = RatbagdButton.ActionSpecial.PROFILE_DOWN
                 if lower <= dialog.mapping <= upper:
+                    # Keep profile switch buttons consistent across profiles,
+                    # so that cycling remains possible from every profile.
                     index = ratbagd_button.index
                     for profile in self._device.profiles:
                         if profile is self._profile:
                             continue
                         profile.buttons[index].special = dialog.mapping
-                        profile.buttons[index].special = dialog.mapping
         dialog.close()
 
-    def _find_button_type(self, button_type: int) -> Optional[RatbagdButton]:
+    def _find_button_by_index(self, index: int) -> Optional[RatbagdButton]:
         for button in self._profile.buttons:
-            if button.index == button_type:
+            if button.index == index:
                 return button
         return None

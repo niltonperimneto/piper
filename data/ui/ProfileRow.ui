@@ -1,43 +1,19 @@
-<?xml version='1.0' encoding='UTF-8'?>
-<!-- Created with Cambalache 0.96.3 -->
+<?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <!-- interface-name ProfileRow.ui -->
-  <requires lib="gtk" version="4.20"/>
-  <template class="ProfileRow" parent="GtkListBoxRow">
-    <property name="child">
-      <object class="GtkBox">
-        <property name="margin-end">6</property>
-        <property name="margin-start">6</property>
-        <child>
-          <object class="GtkLabel" id="title">
-            <property name="halign">start</property>
-            <property name="hexpand">1</property>
-            <property name="label">Profile 1</property>
-            <property name="single-line-mode">1</property>
-            <property name="valign">baseline-fill</property>
-          </object>
-        </child>
-        <child>
-          <object class="GtkButton">
-            <property name="focusable">1</property>
-            <property name="has-frame">0</property>
-            <property name="tooltip-text" translatable="yes">Remove this profile from the device</property>
-            <property name="valign">center</property>
-            <signal name="clicked" handler="_on_delete_button_clicked"/>
-            <child>
-              <object class="GtkImage">
-                <property name="icon-name">edit-delete-symbolic</property>
-                <property name="pixel-size">16</property>
-              </object>
-            </child>
-            <style>
-              <class name="image-button"/>
-              <class name="circular"/>
-            </style>
-          </object>
-        </child>
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.7"/>
+  <template class="ProfileRow" parent="AdwActionRow">
+    <property name="activatable">True</property>
+    <child type="suffix">
+      <object class="GtkButton">
+        <property name="icon-name">user-trash-symbolic</property>
+        <property name="valign">center</property>
+        <property name="tooltip-text" translatable="yes">Remove this profile from the device</property>
+        <signal name="clicked" handler="_on_delete_button_clicked"/>
+        <style>
+          <class name="flat"/>
+        </style>
       </object>
-    </property>
-    <property name="focusable">1</property>
+    </child>
   </template>
 </interface>
