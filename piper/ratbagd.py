@@ -465,7 +465,9 @@ class RatbagdProfile(_RatbagdDBus):
         for obj in objects:
             obj.connect("notify", self._on_obj_notify)
 
-    def _on_obj_notify(self, _obj: GObject.GObject, _pspec: Optional[GObject.ParamSpec]):
+    def _on_obj_notify(
+        self, _obj: GObject.GObject, _pspec: Optional[GObject.ParamSpec]
+    ):
         if not self._dirty:
             self._dirty = True
             self.notify("dirty")
@@ -705,7 +707,6 @@ class RatbagdResolution(_RatbagdDBus):
             pass
         else:
             if active != self._active:
-                print(f"DEBUG: RatbagdResolution IsActive changed to {active} for {self._object_path}")
                 self._active = active
                 self.notify("is-active")
 

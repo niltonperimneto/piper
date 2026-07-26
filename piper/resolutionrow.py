@@ -101,7 +101,9 @@ class ResolutionRow(Adw.ActionRow):
 
         res = int(closest)
         if res != self._resolution.resolution[0]:
-            self._resolution.resolution = (res, res) if self._cap_separate_xy else (res,)
+            self._resolution.resolution = (
+                (res, res) if self._cap_separate_xy else (res,)
+            )
 
         # Match the spin button step to the gap to the next supported value.
         index = self.resolutions.index(res)

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 from gettext import gettext as _
-from typing import Callable, List, Optional
+from typing import Callable, Optional
 
 from .errorperspective import ErrorPerspective
 from .mouseperspective import MousePerspective
@@ -220,9 +220,7 @@ class Window(Adw.ApplicationWindow):
                 )
             else:
                 self.navigation_view.replace([mouse_perspective])
-            self._set_advanced_settings_enabled(
-                mouse_perspective.has_advanced_settings
-            )
+            self._set_advanced_settings_enabled(mouse_perspective.has_advanced_settings)
         except ValueError as e:
             self._present_error_perspective(_("Cannot display device SVG"), str(e))
         except GLib.Error as e:

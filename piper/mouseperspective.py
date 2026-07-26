@@ -142,9 +142,9 @@ class MousePerspective(Adw.NavigationPage):
         root = self.get_root()
         if root is not None and hasattr(root, "add_toast"):
             root.add_toast(
-                _("Failed to apply changes; {} was reset to its previous configuration").format(
-                    device.name
-                )
+                _(
+                    "Failed to apply changes; {} was reset to its previous configuration"
+                ).format(device.name)
             )
 
     def _on_active_profile_changed(
@@ -186,6 +186,4 @@ class MousePerspective(Adw.NavigationPage):
     ) -> None:
         assert self._device is not None
 
-        self.button_apply.set_sensitive(
-            any(p.dirty for p in self._device.profiles)
-        )
+        self.button_apply.set_sensitive(any(p.dirty for p in self._device.profiles))

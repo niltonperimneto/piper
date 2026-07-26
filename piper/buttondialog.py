@@ -121,10 +121,7 @@ class ButtonDialog(Adw.Dialog):
         )
         self.connect("closed", lambda _dialog: self._release_grab())
 
-        if (
-            self._device_type is RatbagDeviceType.MOUSE
-            and self._button.index in [0, 1]
-        ):
+        if self._device_type is RatbagDeviceType.MOUSE and self._button.index in [0, 1]:
             self._init_handedness_ui()
         else:
             self._init_mapping_list_ui(buttons)
@@ -257,10 +254,7 @@ class ButtonDialog(Adw.Dialog):
         else:
             return
 
-        if (
-            isinstance(before, ButtonRow)
-            and before.section == section
-        ):
+        if isinstance(before, ButtonRow) and before.section == section:
             row.set_header(None)
             return
 
