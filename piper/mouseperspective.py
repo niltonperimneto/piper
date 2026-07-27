@@ -133,8 +133,11 @@ class MousePerspective(Adw.NavigationPage):
         assert self._device is not None
 
         self._stage = DeviceStage(self._device, spacing=20)
-        self._stage.set_halign(Gtk.Align.CENTER)
-        self._stage.set_valign(Gtk.Align.CENTER)
+        # FILL, not CENTER: a non-fill alignment caps the allocation at the
+        # widget's natural size, and the stage needs to see the real width to
+        # know how far to scale the drawing down.
+        self._stage.set_halign(Gtk.Align.FILL)
+        self._stage.set_valign(Gtk.Align.FILL)
         self._stage.set_margin_top(24)
         self._stage.set_margin_bottom(24)
         self._stage.set_margin_start(24)

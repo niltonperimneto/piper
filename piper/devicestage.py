@@ -14,6 +14,7 @@ into a scratch surface and using that as a mask for a flat color, which is how
 both the hover highlight and the LED colors are drawn.
 """
 
+import math
 import sys
 from enum import Enum
 from gettext import gettext as _
@@ -52,6 +53,14 @@ _DEFAULT_CYCLE_MS = 5000
 
 # Breathing never fades all the way out; the LED stays faintly lit.
 _BREATHING_FLOOR = 0.15
+
+# How far the artwork may be shrunk before the layout should give up and show
+# the settings on their own instead. Below this it stops being recognisable.
+MIN_SCALE = 0.5
+
+# Scale is rounded to this before it reaches the mask cache, so dragging a
+# window edge does not re-rasterize the artwork on every frame.
+_SCALE_QUANTUM = 0.02
 
 
 class StageMode(Enum):
@@ -122,6 +131,8 @@ class DeviceStage(Gtk.Widget):
         self._highlight_element: Optional[str] = None
         self._leds: list[RatbagdLed] = []
         self._mask_cache: dict[str, cairo.Surface] = {}
+        self._mask_scale = 1.0
+        self._leader_centres: dict[str, Optional[float]] = {}
         self._tick_id: Optional[int] = None
         self._animation_phase = 0.0
         self._settings_handlers: list[int] = []
@@ -161,21 +172,25 @@ class DeviceStage(Gtk.Widget):
         dimensions = self._handle.get_dimensions()
         return dimensions.width, dimensions.height
 
-    def _viewport(self) -> Rsvg.Rectangle:
+    def _viewport(self, scale: float) -> Rsvg.Rectangle:
+        # Scaling is expressed as the viewport librsvg draws into, rather than
+        # as a transform on the cairo context: that way the artwork, the leader
+        # geometry and the element masks all come out in the same coordinate
+        # space, and the vector art is re-rendered at size rather than resampled.
         viewport = Rsvg.Rectangle()
         viewport.x = 0
         viewport.y = 0
-        viewport.width = self._svg_width
-        viewport.height = self._svg_height
+        viewport.width = self._svg_width * scale
+        viewport.height = self._svg_height * scale
         return viewport
 
-    def _layer_geometry(self, svg_id: str) -> Optional[Gdk.Rectangle]:
-        """Returns the position and size of an element of the artwork."""
+    def _layer_geometry(self, svg_id: str, scale: float) -> Optional[Gdk.Rectangle]:
+        """Returns an element's position and size, in scaled artwork space."""
         rect = Gdk.Rectangle()
 
         if hasattr(self._handle, "get_geometry_for_layer"):
             ok, _ink, logical = self._handle.get_geometry_for_layer(
-                svg_id, self._viewport()
+                svg_id, self._viewport(scale)
             )
             if ok:
                 rect.x = round(logical.x)
@@ -184,6 +199,8 @@ class DeviceStage(Gtk.Widget):
                 rect.height = round(logical.height)
                 return rect
 
+        # The older calls only know about the artwork's intrinsic size, so
+        # their answers have to be scaled by hand.
         ok, position = self._handle.get_position_sub(svg_id)
         if not ok:
             print(f"Cannot retrieve element's position: {svg_id}", file=sys.stderr)
@@ -193,8 +210,9 @@ class DeviceStage(Gtk.Widget):
             print(f"Cannot retrieve element's dimensions: {svg_id}", file=sys.stderr)
             return None
 
-        rect.x, rect.y = position.x, position.y
-        rect.width, rect.height = dimensions.width, dimensions.height
+        rect.x, rect.y = round(position.x * scale), round(position.y * scale)
+        rect.width = round(dimensions.width * scale)
+        rect.height = round(dimensions.height * scale)
         return rect
 
     def _xpath_has_style(self, svg_id: str, style: str) -> bool:
@@ -333,95 +351,183 @@ class DeviceStage(Gtk.Widget):
 
     # -- layout -----------------------------------------------------------
 
-    def _content_extents(self) -> tuple[int, int, int]:
-        # The natural extents of the artwork plus its callouts, and how much of
-        # that lies to the left of the artwork.
-        width_left = 0
-        width_right = 0
+    def _column_widths(self, index: int) -> tuple[int, int]:
+        # The widest minimum and natural width of the callouts on one side.
+        # The chips ellipsize, so their minimum is much smaller than their
+        # natural width — that difference is the give this widget relies on.
+        minimum = natural = 0
         for child in self._children:
-            natural = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-            if child.is_left:
-                width_left = max(width_left, natural)
-            else:
-                width_right = max(width_right, natural)
+            if child.is_left != (index == 0):
+                continue
+            child_min, child_nat = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)[
+                :2
+            ]
+            minimum = max(minimum, child_min)
+            natural = max(natural, child_nat)
+        return minimum, natural
 
-        if width_left > 0:
-            width_left += self.spacing
-        if width_right > 0:
-            width_right += self.spacing
+    def _leader_centre(self, child: _StageChild) -> Optional[float]:
+        # Where a callout's leader points, in unscaled artwork coordinates.
+        # Fixed for a given drawing, and do_measure() runs often enough that
+        # asking librsvg every time is worth avoiding.
+        if child.svg_id not in self._leader_centres:
+            leader = self._layer_geometry(child.svg_leader, 1.0)
+            self._leader_centres[child.svg_id] = (
+                None if leader is None else leader.y + 0.5 * leader.height
+            )
+        return self._leader_centres[child.svg_id]
 
-        return self._svg_width + width_left + width_right, self._svg_height, width_left
+    def _callout_overhang(self) -> int:
+        # Callouts attached near the top or bottom of the artwork stick out past
+        # it; measure how far so the height we ask for actually covers them.
+        overhang = 0
+        for child in self._children:
+            centre = self._leader_centre(child)
+            if centre is None:
+                continue
+            height = child.widget.measure(Gtk.Orientation.VERTICAL, -1)[1]
+            overhang = max(
+                overhang,
+                round(0.5 * height - centre),
+                round(centre + 0.5 * height - self._svg_height),
+            )
+        return max(0, overhang)
 
     def do_measure(
         self, orientation: Gtk.Orientation, _for_size: int
     ) -> tuple[int, int, int, int]:
         """Calculates the widget's size."""
-        width, height, _left = self._content_extents()
+        left_min, left_nat = self._column_widths(0)
+        right_min, right_nat = self._column_widths(1)
+        gaps = self.spacing * ((1 if left_nat else 0) + (1 if right_nat else 0))
+
         if orientation == Gtk.Orientation.VERTICAL:
-            return height, height, -1, -1
-        return width, width, -1, -1
+            overhang = self._callout_overhang()
+            natural = self._svg_height + 2 * overhang
+            minimum = max(round(self._svg_height * MIN_SCALE), 2 * overhang)
+            return minimum, natural, -1, -1
 
-    def _translate_to_origin(self) -> tuple[int, int]:
-        # Where to draw the artwork so that it and its callouts sit centered as
-        # a single block.
-        width, height, left = self._content_extents()
-        x = (self.get_width() - width) / 2 + left
-        y = (self.get_height() - height) / 2
-        return round(x), round(y)
+        natural = self._svg_width + left_nat + right_nat + gaps
+        minimum = left_min + right_min + gaps + round(self._svg_width * MIN_SCALE)
+        return minimum, natural, -1, -1
 
-    def do_size_allocate(self, _width: int, _height: int, _baseline: int) -> None:
+    def _layout(self, width: int, height: int) -> tuple[float, int, int, int, int]:
+        """Fits the artwork and its callouts into the given size.
+
+        Returns the artwork's scale, its top-left corner, and the width each
+        callout column gets. When space runs short the artwork shrinks first,
+        down to MIN_SCALE, and the columns take whatever is left over — the
+        chips ellipsize, the drawing cannot.
+        """
+        _left_min, left_nat = self._column_widths(0)
+        _right_min, right_nat = self._column_widths(1)
+        gaps = self.spacing * ((1 if left_nat else 0) + (1 if right_nat else 0))
+
+        # Never larger than the artwork was drawn at, never smaller than the floor.
+        target = width - left_nat - right_nat - gaps
+        target = max(self._svg_width * MIN_SCALE, min(float(self._svg_width), target))
+        scale = target / self._svg_width
+
+        if height > 0:
+            scale = min(scale, max(MIN_SCALE, height / self._svg_height))
+        scale = min(1.0, scale)
+
+        # Round the scale before anything is drawn with it. The element masks
+        # are rasterized once and reused across frames, so the artwork and its
+        # masks have to agree on a single value or the LED glow drifts off the
+        # LED as the window is resized.
+        scale = round(scale / _SCALE_QUANTUM) * _SCALE_QUANTUM
+
+        svg_width = round(self._svg_width * scale)
+        svg_height = round(self._svg_height * scale)
+
+        # Split the leftovers between the columns in proportion to what each
+        # would have liked, so neither side collapses while the other keeps room.
+        spare = max(0, width - svg_width - gaps)
+        wanted = left_nat + right_nat
+        if wanted <= spare or wanted == 0:
+            left_width, right_width = left_nat, right_nat
+        else:
+            left_width = round(spare * left_nat / wanted)
+            right_width = spare - left_width
+
+        content_width = svg_width + left_width + right_width + gaps
+        x = round((width - content_width) / 2) + left_width
+        if left_width:
+            x += self.spacing
+        y = round((height - svg_height) / 2)
+        return scale, x, y, left_width, right_width
+
+    def do_size_allocate(self, width: int, height: int, _baseline: int) -> None:
         """Assigns a size and position to the callout widgets."""
-        x_origin, y_origin = self._translate_to_origin()
+        scale, x_origin, y_origin, left_width, right_width = self._layout(width, height)
+        self._set_render_scale(scale)
 
         for child in self._children:
             if not child.widget.get_visible():
                 continue
 
-            leader = self._layer_geometry(child.svg_leader)
+            leader = self._layer_geometry(child.svg_leader, scale)
             if leader is None:
                 continue
 
+            available = left_width if child.is_left else right_width
             natural_width = child.widget.measure(Gtk.Orientation.HORIZONTAL, -1)[1]
-            natural_height = child.widget.measure(
-                Gtk.Orientation.VERTICAL, natural_width
-            )[1]
+            child_width = min(natural_width, available) if available else natural_width
+            child_height = child.widget.measure(Gtk.Orientation.VERTICAL, child_width)[
+                1
+            ]
 
             if child.is_left:
-                child_x = x_origin + leader.x - self.spacing - natural_width
+                child_x = x_origin + leader.x - self.spacing - child_width
             else:
                 child_x = x_origin + leader.x + self.spacing
-            child_y = y_origin + leader.y + 0.5 * leader.height - 0.5 * natural_height
+            child_y = y_origin + leader.y + 0.5 * leader.height - 0.5 * child_height
 
             transform = Gsk.Transform().translate(
                 Graphene.Point().init(child_x, child_y)
             )
-            child.widget.allocate(natural_width, natural_height, -1, transform)
+            child.widget.allocate(child_width, child_height, -1, transform)
 
     # -- painting ---------------------------------------------------------
 
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         """Draws the device artwork and the callout widgets."""
-        x, y = self._translate_to_origin()
+        scale, x, y, _left, _right = self._layout(self.get_width(), self.get_height())
+        self._set_render_scale(scale)
 
         bounds = Graphene.Rect().init(0, 0, self.get_width(), self.get_height())
         cr = snapshot.append_cairo(bounds)
         cr.save()
         cr.translate(x, y)
-        self._draw_device(cr)
+        self._draw_device(cr, scale)
         cr.restore()
 
         for child in self._children:
             self.snapshot_child(child.widget, snapshot)
 
-    def _render_layer(self, cr: cairo.Context, svg_id: str) -> None:
-        # render_cairo_sub() was deprecated in librsvg 2.46 in favour of the
-        # viewport-aware render_layer().
-        if hasattr(self._handle, "render_layer"):
-            self._handle.render_layer(cr, svg_id, self._viewport())
-        else:
-            self._handle.render_cairo_sub(cr, id=svg_id)
+    def _set_render_scale(self, scale: float) -> None:
+        # Masks are rasterized at a particular scale, so they have to go when it
+        # changes. _layout() has already quantized, which is what keeps a resize
+        # drag from throwing the cache away on every frame.
+        if scale != self._mask_scale:
+            self._mask_scale = scale
+            self._mask_cache.clear()
 
-    def _layer_mask(self, cr: cairo.Context, svg_id: str) -> cairo.Surface:
+    def _render_layer(self, cr: cairo.Context, svg_id: str, scale: float) -> None:
+        # render_cairo_sub() was deprecated in librsvg 2.46 in favour of the
+        # viewport-aware render_layer(), which is also what lets us scale.
+        if hasattr(self._handle, "render_layer"):
+            self._handle.render_layer(cr, svg_id, self._viewport(scale))
+        else:
+            cr.save()
+            cr.scale(scale, scale)
+            self._handle.render_cairo_sub(cr, id=svg_id)
+            cr.restore()
+
+    def _layer_mask(
+        self, cr: cairo.Context, svg_id: str, scale: float
+    ) -> cairo.Surface:
         # An element rendered on its own, kept around so that recoloring it on
         # every animation frame does not re-rasterize the artwork each time.
         cached = self._mask_cache.get(svg_id)
@@ -429,16 +535,20 @@ class DeviceStage(Gtk.Widget):
             return cached
 
         surface = cr.get_target().create_similar(
-            cairo.CONTENT_COLOR_ALPHA, self._svg_width, self._svg_height
+            cairo.CONTENT_COLOR_ALPHA,
+            max(1, math.ceil(self._svg_width * scale)),
+            max(1, math.ceil(self._svg_height * scale)),
         )
-        self._render_layer(cairo.Context(surface), svg_id)
+        self._render_layer(cairo.Context(surface), svg_id, scale)
         self._mask_cache[svg_id] = surface
         return surface
 
-    def _paint_layer(self, cr: cairo.Context, svg_id: str, color: Gdk.RGBA) -> None:
+    def _paint_layer(
+        self, cr: cairo.Context, svg_id: str, color: Gdk.RGBA, scale: float
+    ) -> None:
         # Paint a flat color through an element's own shape.
         cr.set_source_rgba(color.red, color.green, color.blue, color.alpha)
-        cr.mask_surface(self._layer_mask(cr, svg_id), 0, 0)
+        cr.mask_surface(self._layer_mask(cr, svg_id, scale), 0, 0)
 
     def _accent_color(self) -> Gdk.RGBA:
         style_manager = Adw.StyleManager.get_default()
@@ -469,35 +579,35 @@ class DeviceStage(Gtk.Widget):
 
         return rgb255_to_rgba(led.color)
 
-    def _draw_device(self, cr: cairo.Context) -> None:
+    def _draw_device(self, cr: cairo.Context, scale: float) -> None:
         # The artwork itself, in the greys the drawing was authored with.
         if self._mode is StageMode.SENSITIVITY:
             # Neither buttons nor LEDs are being configured here, so the device
             # is context rather than subject.
             cr.push_group()
-            self._render_layer(cr, "#Device")
+            self._render_layer(cr, "#Device", scale)
             cr.pop_group_to_source()
             cr.paint_with_alpha(0.55)
         else:
-            self._render_layer(cr, "#Device")
+            self._render_layer(cr, "#Device", scale)
 
         # LEDs, in the color they are actually configured to emit.
         if self._mode is not StageMode.SENSITIVITY:
             for led in self._leds:
                 color = self._led_paint_color(led)
                 if color is not None:
-                    self._paint_layer(cr, f"#led{led.index}", color)
+                    self._paint_layer(cr, f"#led{led.index}", color, scale)
 
         # The element the pointer is over, picked out in the accent color.
         if self._highlight_element is not None:
             accent = self._accent_color()
             accent.alpha = 0.5
-            self._paint_layer(cr, self._highlight_element, accent)
+            self._paint_layer(cr, self._highlight_element, accent, scale)
 
         # Leader lines connecting the artwork to its callouts.
         for child in self._children:
-            self._render_layer(cr, child.svg_path)
-            self._render_layer(cr, child.svg_leader)
+            self._render_layer(cr, child.svg_path, scale)
+            self._render_layer(cr, child.svg_leader, scale)
 
     # -- animation --------------------------------------------------------
 

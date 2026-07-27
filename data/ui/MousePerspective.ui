@@ -10,7 +10,7 @@
         <property name="height-request">294</property>
         <child>
           <object class="AdwBreakpoint">
-            <condition>max-width: 550sp</condition>
+            <condition>max-width: 800sp</condition>
             <setter object="header_bar" property="title-widget"/>
             <setter object="switcher_bar" property="reveal">True</setter>
             <setter object="layout_view" property="layout-name">narrow</setter>
@@ -126,7 +126,7 @@
                         <child>
                           <object class="AdwLayoutSlot">
                             <property name="id">settings</property>
-                            <property name="width-request">380</property>
+                            <property name="width-request">300</property>
                           </object>
                         </child>
                       </object>
