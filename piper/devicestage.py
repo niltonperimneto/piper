@@ -124,6 +124,7 @@ class DeviceStage(Gtk.Widget):
         self._mask_cache: dict[str, cairo.Surface] = {}
         self._tick_id: Optional[int] = None
         self._animation_phase = 0.0
+        self._settings_handlers: list[int] = []
 
         self._svg_width, self._svg_height = self._intrinsic_size()
 
@@ -285,11 +286,33 @@ class DeviceStage(Gtk.Widget):
 
     def do_root(self) -> None:
         Gtk.Widget.do_root(self)
+
+        # Follow the animation settings live, so turning reduced motion on
+        # stops the LEDs moving without needing the window reopened.
+        settings = self.get_settings()
+        if settings is not None:
+            for prop in ("gtk-enable-animations", "gtk-interface-reduced-motion"):
+                self._settings_handlers.append(
+                    settings.connect(
+                        f"notify::{prop}", self._on_motion_settings_changed
+                    )
+                )
+
         self._sync_animation()
 
     def do_unroot(self) -> None:
         self._stop_animation()
+
+        settings = self.get_settings()
+        if settings is not None:
+            for handler in self._settings_handlers:
+                settings.disconnect(handler)
+        self._settings_handlers = []
+
         Gtk.Widget.do_unroot(self)
+
+    def _on_motion_settings_changed(self, *_args) -> None:
+        self._sync_animation()
 
     def do_dispose(self) -> None:
         self._stop_animation()
@@ -470,12 +493,22 @@ class DeviceStage(Gtk.Widget):
     # -- animation --------------------------------------------------------
 
     def _animations_enabled(self) -> bool:
-        # Respect the user's reduced-motion preference: a static paint still
-        # shows the configured color, it just stops moving.
+        # Two independent settings have to be honoured here, and libadwaita
+        # only handles them for its own widgets: gtk-enable-animations turns
+        # animation off wholesale, while gtk-interface-reduced-motion is the
+        # accessibility preference for suppressing non-essential movement.
+        # A pulsing, hue-cycling LED is exactly what the latter is for.
+        # Neither stops us drawing the LED in its configured colour; they only
+        # stop it moving.
         settings = self.get_settings()
         if settings is None:
             return True
-        return settings.get_property("gtk-enable-animations")
+
+        if not settings.get_property("gtk-enable-animations"):
+            return False
+
+        reduced_motion = settings.get_property("gtk-interface-reduced-motion")
+        return reduced_motion != Gtk.ReducedMotion.REDUCE
 
     def _needs_animation(self) -> bool:
         if self._mode is StageMode.SENSITIVITY:
