@@ -89,6 +89,34 @@ following command:
 meson test -C builddir
 ```
 
+Testing the adaptive layout
+---------------------------
+
+Piper's window rearranges itself below 550sp: the device drawing is dropped and
+the pages fall back to lists. libadwaita can simulate small screens without one,
+so this is testable on a desktop:
+
+* press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> in the window, or
+* start Piper with `ADW_DEBUG_ADAPTIVE_PREVIEW=1`, or
+* open the GTK Inspector and use the Adaptive Preview group on its Adwaita page.
+
+The preview offers device and shell presets, rotation, and bezel and cutout
+simulation.
+
+Three related variables are useful for the parts of the interface that follow
+system preferences — the accent colour the device drawing highlights with, and
+the light and dark variants of the LED tint:
+
+```sh
+ADW_DEBUG_COLOR_SCHEME=prefer-dark piper
+ADW_DEBUG_ACCENT_COLOR=green piper
+ADW_DEBUG_HIGH_CONTRAST=1 piper
+```
+
+The LED animations stop when animations are switched off, and also when the
+reduced motion preference is set; the LEDs still show their configured colour,
+they just stop moving.
+
 Source
 ======
 
