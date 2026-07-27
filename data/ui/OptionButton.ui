@@ -5,6 +5,7 @@
   <template class="OptionButton" parent="GtkButton">
     <style>
       <class name="stage-chip"/>
+      <class name="flat"/>
     </style>
     <child>
       <object class="GtkBox">
@@ -14,6 +15,9 @@
             <property name="ellipsize">end</property>
             <property name="hexpand">True</property>
             <property name="max-width-chars">20</property>
+            <style>
+              <class name="numeric"/>
+            </style>
           </object>
         </child>
         <child>

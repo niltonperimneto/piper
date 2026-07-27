@@ -14,13 +14,6 @@ import gi
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk  # noqa
 
-# Coefficients of the perceived-brightness approximation used to decide whether
-# a background needs light or dark foreground text.
-_LUMA_R, _LUMA_G, _LUMA_B = 0.299, 0.587, 0.114
-
-# Perceived brightness (0-255) above which a background counts as "light".
-LUMINANCE_THRESHOLD = 130.0
-
 RGB255 = tuple[int, int, int]
 
 
@@ -37,17 +30,6 @@ def rgba_to_rgb255(rgba: Gdk.RGBA) -> RGB255:
         round(rgba.green * 255.0),
         round(rgba.blue * 255.0),
     )
-
-
-def perceived_brightness(color: RGB255) -> float:
-    """Returns the perceived brightness of an RGB triple, on a 0-255 scale."""
-    red, green, blue = color
-    return _LUMA_R * red + _LUMA_G * green + _LUMA_B * blue
-
-
-def is_light(color: RGB255) -> bool:
-    """Whether the given color is light enough to need dark foreground text."""
-    return perceived_brightness(color) > LUMINANCE_THRESHOLD
 
 
 def hue_rotate(color: RGB255, degrees: float) -> RGB255:
