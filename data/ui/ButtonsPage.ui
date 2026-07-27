@@ -4,9 +4,13 @@
   <requires lib="libadwaita" version="1.9"/>
   <template class="ButtonsPage" parent="AdwBin">
     <property name="child">
-      <object class="GtkScrolledWindow" id="scrolled_window">
-        <property name="hexpand">True</property>
-        <property name="vexpand">True</property>
+      <object class="AdwPreferencesPage">
+        <child>
+          <object class="AdwPreferencesGroup" id="buttons_group">
+            <property name="title" translatable="yes">Buttons</property>
+            <property name="description" translatable="yes">Choose what each button does</property>
+          </object>
+        </child>
       </object>
     </property>
   </template>

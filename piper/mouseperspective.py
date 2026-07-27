@@ -5,6 +5,7 @@ from typing import Optional
 
 from .advancedpage import AdvancedDialog
 from .buttonspage import ButtonsPage
+from .devicestage import DeviceStage, StageMode
 from .ledspage import LedsPage
 from .profilerow import ProfileRow
 from .ratbagd import RatbagdDevice, RatbagdProfile
@@ -30,8 +31,16 @@ class MousePerspective(Adw.NavigationPage):
     button_menu: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
     button_profile: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
     label_profile: Gtk.Label = Gtk.Template.Child()  # type: ignore
+    layout_view: Adw.MultiLayoutView = Gtk.Template.Child()  # type: ignore
     listbox_profiles: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
     view_stack: Adw.ViewStack = Gtk.Template.Child()  # type: ignore
+
+    # Which page of the stack wants which emphasis on the device drawing.
+    _PAGE_MODES = {
+        "sensitivity": StageMode.SENSITIVITY,
+        "buttons": StageMode.BUTTONS,
+        "leds": StageMode.LIGHTING,
+    }
 
     def __init__(self, *args, **kwargs) -> None:
         """Instantiates a new MousePerspective."""
@@ -39,6 +48,17 @@ class MousePerspective(Adw.NavigationPage):
         self.init_template()
         self._device: Optional[RatbagdDevice] = None
         self._profile: Optional[RatbagdProfile] = None
+        self._stage: Optional[DeviceStage] = None
+
+        self.view_stack.connect(
+            "notify::visible-child-name", self._on_visible_page_changed
+        )
+        self.layout_view.connect("notify::layout-name", self._on_layout_changed)
+
+    @property
+    def is_narrow(self) -> bool:
+        """Whether the current layout has no room for the device drawing."""
+        return self.layout_view.get_layout_name() == "narrow"
 
     @GObject.Property
     def can_shutdown(self) -> bool:
@@ -107,6 +127,21 @@ class MousePerspective(Adw.NavigationPage):
                 break
             row = row.get_next_sibling()
 
+    def _build_stage(self, profile: RatbagdProfile) -> None:
+        # One drawing for the whole perspective, so it stays put while the
+        # user moves between pages instead of being rebuilt inside each one.
+        assert self._device is not None
+
+        self._stage = DeviceStage(self._device, spacing=20)
+        self._stage.set_halign(Gtk.Align.CENTER)
+        self._stage.set_valign(Gtk.Align.CENTER)
+        self._stage.set_margin_top(24)
+        self._stage.set_margin_bottom(24)
+        self._stage.set_margin_start(24)
+        self._stage.set_margin_end(24)
+        self._stage.set_leds(profile.leds)
+        self.layout_view.set_child("stage", self._stage)
+
     def _set_profile(self, profile: RatbagdProfile) -> None:
         assert self._device is not None
 
@@ -118,6 +153,8 @@ class MousePerspective(Adw.NavigationPage):
         while child := self.view_stack.get_first_child():
             self.view_stack.remove(child)
 
+        self._build_stage(profile)
+
         if len(profile.resolutions) > 0:
             resolutions_page = ResolutionsPage(self._device, profile)
             page = self.view_stack.add_titled(
@@ -126,7 +163,7 @@ class MousePerspective(Adw.NavigationPage):
             page.set_icon_name("input-tablet-symbolic")
 
         if len(profile.buttons) > 0:
-            buttons_page = ButtonsPage(self._device, profile)
+            buttons_page = ButtonsPage(self._device, profile, self._stage)
             page = self.view_stack.add_titled(buttons_page, "buttons", _("Buttons"))
             page.set_icon_name("input-mouse-symbolic")
 
@@ -138,6 +175,42 @@ class MousePerspective(Adw.NavigationPage):
         # Preserve the visible page across profile switches when possible.
         if previous_page and self.view_stack.get_child_by_name(previous_page):
             self.view_stack.set_visible_child_name(previous_page)
+
+        # A drawing with no callouts and no LEDs — a keyboard, or a device we
+        # have no artwork for — is decoration, so don't give it half the window.
+        assert self._stage is not None
+        self._stage.set_visible(self._stage.has_annotations)
+
+        self._sync_stage_to_page()
+        self._sync_pages_to_layout()
+
+    def _on_visible_page_changed(self, *_args) -> None:
+        self._sync_stage_to_page()
+
+    def _on_layout_changed(self, *_args) -> None:
+        self._sync_pages_to_layout()
+
+    def _sync_stage_to_page(self) -> None:
+        # The drawing follows the page, emphasising the buttons on the Buttons
+        # page and the LEDs on the LEDs page.
+        if self._stage is None:
+            return
+        name = self.view_stack.get_visible_child_name()
+        self._stage.set_mode(self._PAGE_MODES.get(name, StageMode.SENSITIVITY))
+
+    def _sync_pages_to_layout(self) -> None:
+        # Any page that relies on the drawing for interaction has to offer a
+        # list instead whenever the drawing is not on screen — either because
+        # the layout is too narrow for it, or because this device has no
+        # artwork worth showing.
+        stage_hidden = (
+            self.is_narrow or self._stage is None or not self._stage.get_visible()
+        )
+        child = self.view_stack.get_first_child()
+        while child is not None:
+            if hasattr(child, "set_narrow"):
+                child.set_narrow(stage_hidden)
+            child = child.get_next_sibling()
 
     def _on_device_resync(self, device: RatbagdDevice) -> None:
         root = self.get_root()

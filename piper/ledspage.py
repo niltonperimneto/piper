@@ -3,7 +3,6 @@
 from gettext import gettext as _
 from typing import Optional
 
-from .devicestage import DeviceStage, StageMode
 from .leddialog import LedDialog
 from .ratbagd import RatbagdDevice, RatbagdLed, RatbagdProfile
 from .util.color import rgb255_to_rgba
@@ -17,17 +16,16 @@ from gi.repository import Gtk, GObject, Adw  # noqa
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/LedsPage.ui")
-class LedsPage(Adw.Bin):
+class LedsPage(Adw.PreferencesPage):
     """The stack page exposing the LED configuration.
 
-    The device drawing is shown lit in the colors the LEDs are actually
-    configured to emit, so the effect of a change is visible without looking at
-    the hardware.
+    The shared device drawing shows the LEDs lit in the colors they are
+    actually configured to emit, so the effect of a change here is visible
+    without looking at the hardware.
     """
 
     __gtype_name__ = "LedsPage"
 
-    content: Gtk.Box = Gtk.Template.Child()  # type: ignore
     leds_group: Adw.PreferencesGroup = Gtk.Template.Child()  # type: ignore
 
     def __init__(
@@ -39,15 +37,6 @@ class LedsPage(Adw.Bin):
 
         self._device = ratbagd_device
         self._profile = profile
-
-        self._stage = DeviceStage(ratbagd_device, mode=StageMode.LIGHTING, spacing=20)
-        self._stage.set_halign(Gtk.Align.CENTER)
-        self._stage.set_leds(profile.leds)
-
-        # Only worth showing the drawing when it can actually show the LEDs;
-        # 20 of the shipped drawings have no LED geometry at all.
-        if self._stage.has_led_geometry:
-            self.content.prepend(self._stage)
 
         for led in profile.leds:
             row = Adw.ActionRow(

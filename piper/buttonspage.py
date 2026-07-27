@@ -4,7 +4,7 @@ from gettext import gettext as _
 from typing import Optional
 
 from .buttondialog import ButtonDialog
-from .devicestage import DeviceStage, StageMode
+from .devicestage import DeviceStage
 from .optionbutton import OptionButton
 from .ratbagd import (
     RatbagdButton,
@@ -23,15 +23,24 @@ from gi.repository import Gtk, GObject, Adw  # noqa
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonsPage.ui")
 class ButtonsPage(Adw.Bin):
-    """The stack page exposing the button configuration, with the mouse map
-    and a configure button per physical button."""
+    """The stack page exposing the button configuration.
+
+    Buttons are configured from callouts placed on the shared device drawing.
+    The same buttons are also listed here, for the narrow layout where there is
+    no drawing, and for buttons the drawing has no leader line for.
+    """
 
     __gtype_name__ = "ButtonsPage"
 
-    scrolled_window: Gtk.ScrolledWindow = Gtk.Template.Child()  # type: ignore
+    buttons_group: Adw.PreferencesGroup = Gtk.Template.Child()  # type: ignore
 
     def __init__(
-        self, ratbagd_device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
+        self,
+        ratbagd_device: RatbagdDevice,
+        profile: RatbagdProfile,
+        stage: DeviceStage,
+        *args,
+        **kwargs,
     ) -> None:
         """Instantiates a new ButtonsPage."""
         super().__init__(*args, **kwargs)
@@ -39,25 +48,12 @@ class ButtonsPage(Adw.Bin):
 
         self._device = ratbagd_device
         self._profile = profile
+        self._stage = stage
         self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
+        self._narrow = False
+        self._rows: list[Adw.ActionRow] = []
+        self._unplaced: list[RatbagdButton] = []
 
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24)
-        content.set_margin_top(24)
-        content.set_margin_bottom(24)
-        content.set_margin_start(24)
-        content.set_margin_end(24)
-        self.scrolled_window.set_child(content)
-
-        self._stage = DeviceStage(ratbagd_device, mode=StageMode.BUTTONS, spacing=20)
-        self._stage.set_halign(Gtk.Align.CENTER)
-        self._stage.set_valign(Gtk.Align.CENTER)
-        self._stage.set_vexpand(True)
-        # Show the lighting on the drawing here too; it is the same device.
-        self._stage.set_leds(profile.leds)
-        content.append(self._stage)
-
-        placed = 0
-        unplaced = []
         for ratbagd_button in profile.buttons:
             button = OptionButton()
             self._on_button_mapping_changed(ratbagd_button, None, button)
@@ -70,56 +66,49 @@ class ButtonsPage(Adw.Bin):
                 button,
             )
 
-            if self._stage.add(button, f"#button{ratbagd_button.index}"):
+            if stage.add(button, f"#button{ratbagd_button.index}"):
                 self._sizegroup.add_widget(button)
-                placed += 1
             else:
-                # The drawing has no leader line for this button, so it cannot
-                # be placed on the device; it still has to be configurable.
-                unplaced.append(ratbagd_button)
+                # The drawing has no leader line for this button, so it can
+                # never be reached from the drawing.
+                self._unplaced.append(ratbagd_button)
 
-        if placed == 0:
-            # Nothing could be placed — a keyboard, or a device we have no
-            # drawing for. Don't show an unannotated picture.
-            self._stage.set_visible(False)
+            self._rows.append(self._build_row(ratbagd_button))
 
-        if unplaced:
-            content.append(self._build_button_list(unplaced))
+        self._update_row_visibility()
 
-    def _build_button_list(self, buttons: list[RatbagdButton]) -> Adw.PreferencesGroup:
-        # Fallback presentation for buttons the drawing cannot point at.
-        group = Adw.PreferencesGroup(
-            title=_("Buttons"),
-            description=_("Buttons that are not shown on the device drawing"),
+    def set_narrow(self, narrow: bool) -> None:
+        """Tells the page whether the device drawing is currently shown."""
+        if narrow == self._narrow:
+            return
+        self._narrow = narrow
+        self._update_row_visibility()
+
+    def _update_row_visibility(self) -> None:
+        # With the drawing on screen its callouts are the interface, so only
+        # the buttons it cannot point at need a row of their own.
+        for button, row in zip(self._profile.buttons, self._rows):
+            row.set_visible(self._narrow or button in self._unplaced)
+
+        self.buttons_group.set_visible(any(row.get_visible() for row in self._rows))
+
+    def _build_row(self, ratbagd_button: RatbagdButton) -> Adw.ActionRow:
+        row = Adw.ActionRow(
+            title=_("Button {}").format(ratbagd_button.index + 1),
+            subtitle=self._get_label_for_button(ratbagd_button),
+            activatable=True,
         )
-        for ratbagd_button in buttons:
-            row = Adw.ActionRow(
-                title=_("Button {}").format(ratbagd_button.index + 1),
-                subtitle=self._get_label_for_button(ratbagd_button),
-                activatable=True,
-            )
-            row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-            row.connect("activated", self._on_row_activated, ratbagd_button)
-            connect_signal_with_weak_ref(
-                self,
-                ratbagd_button,
-                "notify::action-type",
-                self._on_row_mapping_changed,
-                row,
-            )
-            group.add(row)
-        return group
-
-    def _on_row_activated(self, _row: Adw.ActionRow, button: RatbagdButton) -> None:
-        self._open_dialog(button)
-
-    def _on_row_mapping_changed(
-        self,
-        ratbagd_button: RatbagdButton,
-        _pspec: Optional[GObject.ParamSpec],
-        row: Adw.ActionRow,
-    ) -> None:
-        row.set_subtitle(self._get_label_for_button(ratbagd_button))
+        row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        row.connect("activated", self._on_row_activated, ratbagd_button)
+        connect_signal_with_weak_ref(
+            self,
+            ratbagd_button,
+            "notify::action-type",
+            self._on_row_mapping_changed,
+            row,
+        )
+        self.buttons_group.add(row)
+        return row
 
     def _get_label_for_button(self, ratbagd_button: RatbagdButton) -> str:
         action_type = ratbagd_button.action_type
@@ -148,10 +137,21 @@ class ButtonsPage(Adw.Bin):
     ) -> None:
         optionbutton.set_label(self._get_label_for_button(ratbagd_button))
 
+    def _on_row_mapping_changed(
+        self,
+        ratbagd_button: RatbagdButton,
+        _pspec: Optional[GObject.ParamSpec],
+        row: Adw.ActionRow,
+    ) -> None:
+        row.set_subtitle(self._get_label_for_button(ratbagd_button))
+
     def _on_button_clicked(
         self, _button: OptionButton, ratbagd_button: RatbagdButton
     ) -> None:
         self._open_dialog(ratbagd_button)
+
+    def _on_row_activated(self, _row: Adw.ActionRow, button: RatbagdButton) -> None:
+        self._open_dialog(button)
 
     def _open_dialog(self, ratbagd_button: RatbagdButton) -> None:
         dialog = ButtonDialog(

@@ -13,6 +13,7 @@
             <condition>max-width: 550sp</condition>
             <setter object="header_bar" property="title-widget"/>
             <setter object="switcher_bar" property="reveal">True</setter>
+            <setter object="layout_view" property="layout-name">narrow</setter>
           </object>
         </child>
         <property name="child">
@@ -100,8 +101,53 @@
               </object>
             </child>
             <property name="content">
-              <object class="AdwViewStack" id="view_stack">
-                <property name="vexpand">True</property>
+              <!-- One device drawing, composed two ways. Wide puts it beside
+                   the settings; narrow drops it and the pages fall back to
+                   plain lists, since there is no room for artwork and its
+                   leader labels at that width. -->
+              <object class="AdwMultiLayoutView" id="layout_view">
+                <property name="layout-name">wide</property>
+                <child>
+                  <object class="AdwLayout">
+                    <property name="name">wide</property>
+                    <property name="content">
+                      <object class="GtkBox">
+                        <child>
+                          <object class="AdwLayoutSlot">
+                            <property name="id">stage</property>
+                            <property name="hexpand">True</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkSeparator">
+                            <property name="orientation">vertical</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="AdwLayoutSlot">
+                            <property name="id">settings</property>
+                            <property name="width-request">380</property>
+                          </object>
+                        </child>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child>
+                  <object class="AdwLayout">
+                    <property name="name">narrow</property>
+                    <property name="content">
+                      <object class="AdwLayoutSlot">
+                        <property name="id">settings</property>
+                      </object>
+                    </property>
+                  </object>
+                </child>
+                <child type="settings">
+                  <object class="AdwViewStack" id="view_stack">
+                    <property name="vexpand">True</property>
+                  </object>
+                </child>
               </object>
             </property>
           </object>

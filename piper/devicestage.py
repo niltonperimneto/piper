@@ -282,6 +282,15 @@ class DeviceStage(Gtk.Widget):
         """
         return len(self._leds) > 0
 
+    @GObject.Property(type=bool, default=False)
+    def has_annotations(self) -> bool:
+        """Whether the drawing has anything to show beyond the device outline.
+
+        A drawing with no callouts and no LEDs is just a picture, so callers
+        can hide it rather than take up room with decoration.
+        """
+        return len(self._children) > 0 or len(self._leds) > 0
+
     # -- lifecycle --------------------------------------------------------
 
     def do_root(self) -> None:
