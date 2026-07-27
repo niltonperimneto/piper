@@ -10,6 +10,18 @@ version_date='2024-09-24'
 # latest released ratbagd version whenever a piper release is made.
 ratbagd_api_version = 2
 
+# Minimum toolkit versions required at runtime, and the single source of truth
+# for them: the .ui files declare the same numbers and tests/check-ui-files.py
+# asserts they agree.
+#
+# libadwaita 1.9 is needed for the reduced-motion handling the device stage
+# relies on, and it in turn requires GTK 4.22, which is where the
+# gtk-interface-reduced-motion setting and the prefers-reduced-motion CSS media
+# query landed. Both ship in GNOME 50.
+gtk_major_version = 4
+gtk_minor_version = 22
+adw_major_version = 1
+adw_minor_version = 9
 
 # Options
 enable_runtime_dependency_checks = get_option('runtime-dependency-checks')
@@ -53,16 +65,14 @@ if enable_runtime_dependency_checks
     ]
 
     dependency('pygobject-3.0', required: true)
+    dependency('gtk4', version: '>= @0@.@1@'.format(gtk_major_version, gtk_minor_version),
+               required: true)
+    dependency('libadwaita-1', version: '>= @0@.@1@'.format(adw_major_version, adw_minor_version),
+               required: true)
 else
     # external python modules that are required for building piper
     python_modules = ['lxml']
 endif
-
-# Minimum Gtk version required at runtime. Keep this at the lowest version
-# the code actually uses: GskPath (the DPI ladder and the device stage rings)
-# needs 4.14. libadwaita >= 1.7 is additionally required (AdwToggleGroup).
-gtk_major_version = 4
-gtk_minor_version = 14
 
 prefix = get_option('prefix')
 datadir = join_paths(prefix, get_option('datadir'))
@@ -91,6 +101,8 @@ config_piper.set('pkgdatadir', pkgdatadir)
 config_piper.set('localedir', localedir)
 config_piper.set('gtk_major_version', gtk_major_version)
 config_piper.set('gtk_minor_version', gtk_minor_version)
+config_piper.set('adw_major_version', adw_major_version)
+config_piper.set('adw_minor_version', adw_minor_version)
 config_piper.set('RATBAGD_API_VERSION', ratbagd_api_version)
 config_piper.set('devel', '')
 

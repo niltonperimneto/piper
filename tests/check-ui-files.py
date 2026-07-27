@@ -16,7 +16,11 @@
 # - every style class referenced from a .ui file or from add_css_class() is
 #   either provided by libadwaita/GTK or defined in data/style.css (an unknown
 #   class is not an error at runtime, it simply does nothing, so nothing else
-#   catches a typo here).
+#   catches a typo here);
+# - every .ui file declares the same GTK and libadwaita minimum versions as
+#   meson.build. These drifted apart once already: the stylesheet started using
+#   a CSS media query, which needs GTK 4.20, while the .ui files still claimed
+#   4.14 and the query was silently dropped.
 
 import ast
 import re
@@ -45,13 +49,11 @@ TOOLKIT_STYLE_CLASSES = {
     "heading",
     "icon-dropshadow",
     "inline",
-    "large-title",
     "linked",
     "lowres-icon",
     "monospace",
     "navigation-sidebar",
     "numeric",
-    "opaque",
     "osd",
     "pill",
     "property",
@@ -112,6 +114,38 @@ def parse_ui_files(ui_dir: Path):
             "handlers": handlers,
         }
     return ui_files
+
+
+def check_required_versions(ui_dir: Path, meson_build: Path) -> None:
+    build = meson_build.read_text()
+
+    expected = {}
+    for lib, prefix in (("gtk", "gtk"), ("libadwaita", "adw")):
+        major = re.search(rf"^{prefix}_major_version\s*=\s*(\d+)", build, re.M)
+        minor = re.search(rf"^{prefix}_minor_version\s*=\s*(\d+)", build, re.M)
+        if major is None or minor is None:
+            error(f"meson.build does not define {prefix}_major/minor_version")
+            return
+        expected[lib] = f"{major.group(1)}.{minor.group(1)}"
+
+    for path in sorted(ui_dir.glob("*.ui")):
+        try:
+            root = ElementTree.parse(path).getroot()
+        except ElementTree.ParseError:
+            continue  # already reported
+
+        declared = {
+            requires.get("lib"): requires.get("version")
+            for requires in root.iter("requires")
+        }
+        for lib, version in expected.items():
+            if lib not in declared:
+                error(f'{path.name}: missing <requires lib="{lib}"/>')
+            elif declared[lib] != version:
+                error(
+                    f"{path.name}: requires {lib} {declared[lib]}, but meson.build "
+                    f"sets the floor at {version}"
+                )
 
 
 def check_style_classes(ui_dir: Path, piper_dir: Path, stylesheet: Path) -> None:
@@ -219,6 +253,7 @@ def main() -> int:
     if "style.css" not in gresource_text:
         error("data/style.css is missing from the gresource manifest")
     check_style_classes(ui_dir, piper_dir, stylesheet)
+    check_required_versions(ui_dir, source_root / "meson.build")
 
     for gtype, info in classes.items():
         ui_name = info["resource"].rsplit("/", 1)[-1]

@@ -6,10 +6,15 @@ import sys
 
 gi.require_version('Gio', '2.0')
 gi.require_version('Gtk', '4.0')
-from gi.repository import Gio, Gtk
+gi.require_version('Adw', '1')
+from gi.repository import Adw, Gio, Gtk
 gtk_version = Gtk.get_major_version(), Gtk.get_minor_version()
 if gtk_version < (@gtk_major_version@, @gtk_minor_version@):
     print("Version of GTK is too old, @gtk_major_version@.@gtk_minor_version@ required", file=sys.stderr)
+    sys.exit(1)
+adw_version = Adw.get_major_version(), Adw.get_minor_version()
+if adw_version < (@adw_major_version@, @adw_minor_version@):
+    print("Version of libadwaita is too old, @adw_major_version@.@adw_minor_version@ required", file=sys.stderr)
     sys.exit(1)
 
 @devel@
