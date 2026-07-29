@@ -4,12 +4,12 @@ from gettext import gettext as _
 from typing import Optional
 
 from .advancedpage import AdvancedDialog
-from .buttonspage import ButtonsPage
-from .devicestage import DeviceStage, StageMode
-from .ledspage import LedsPage
+from .buttonsgroup import ButtonsGroup
+from .devicestage import DeviceStage
+from .ledsgroup import LedsGroup
 from .profilerow import ProfileRow
 from .ratbagd import RatbagdDevice, RatbagdProfile
-from .resolutionspage import ResolutionsPage
+from .resolutionsgroup import ReportRateGroup, ResolutionsGroup
 from .svg import get_product_name
 from .util.gobject import connect_signal_with_weak_ref
 
@@ -28,19 +28,13 @@ class MousePerspective(Adw.NavigationPage):
 
     add_profile_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
     button_apply: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    button_labels: Gtk.ToggleButton = Gtk.Template.Child()  # type: ignore
     button_menu: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
     button_profile: Gtk.MenuButton = Gtk.Template.Child()  # type: ignore
     label_profile: Gtk.Label = Gtk.Template.Child()  # type: ignore
     layout_view: Adw.MultiLayoutView = Gtk.Template.Child()  # type: ignore
     listbox_profiles: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
-    view_stack: Adw.ViewStack = Gtk.Template.Child()  # type: ignore
-
-    # Which page of the stack wants which emphasis on the device drawing.
-    _PAGE_MODES = {
-        "sensitivity": StageMode.SENSITIVITY,
-        "buttons": StageMode.BUTTONS,
-        "leds": StageMode.LIGHTING,
-    }
+    settings_page: Adw.PreferencesPage = Gtk.Template.Child()  # type: ignore
 
     def __init__(self, *args, **kwargs) -> None:
         """Instantiates a new MousePerspective."""
@@ -49,10 +43,8 @@ class MousePerspective(Adw.NavigationPage):
         self._device: Optional[RatbagdDevice] = None
         self._profile: Optional[RatbagdProfile] = None
         self._stage: Optional[DeviceStage] = None
+        self._groups: list[Gtk.Widget] = []
 
-        self.view_stack.connect(
-            "notify::visible-child-name", self._on_visible_page_changed
-        )
         self.layout_view.connect("notify::layout-name", self._on_layout_changed)
 
     @property
@@ -128,11 +120,12 @@ class MousePerspective(Adw.NavigationPage):
             row = row.get_next_sibling()
 
     def _build_stage(self, profile: RatbagdProfile) -> None:
-        # One drawing for the whole perspective, so it stays put while the
-        # user moves between pages instead of being rebuilt inside each one.
+        # One drawing for the whole perspective. It is where buttons and LEDs
+        # are configured; the settings beside it only cover what has no place on
+        # the artwork, plus fallback lists for when the artwork is not shown.
         assert self._device is not None
 
-        self._stage = DeviceStage(self._device, spacing=20)
+        self._stage = DeviceStage(self._device, spacing=16)
         # FILL, not CENTER: a non-fill alignment caps the allocation at the
         # widget's natural size, and the stage needs to see the real width to
         # know how far to scale the drawing down.
@@ -143,6 +136,7 @@ class MousePerspective(Adw.NavigationPage):
         self._stage.set_margin_start(24)
         self._stage.set_margin_end(24)
         self._stage.set_leds(profile.leds)
+        self._stage.labels_visible = self.button_labels.get_active()
         self.layout_view.set_child("stage", self._stage)
 
     def _set_profile(self, profile: RatbagdProfile) -> None:
@@ -151,69 +145,52 @@ class MousePerspective(Adw.NavigationPage):
         self._select_profile_row(profile)
         self._profile = profile
 
-        previous_page = self.view_stack.get_visible_child_name()
-
-        while child := self.view_stack.get_first_child():
-            self.view_stack.remove(child)
+        for group in self._groups:
+            self.settings_page.remove(group)
+        self._groups = []
 
         self._build_stage(profile)
+        assert self._stage is not None
 
+        # One page, in the order the device is usually thought about: how far it
+        # moves, what its buttons do, what it looks like. The button and LED
+        # groups are fallbacks — with the drawing on screen they hide themselves,
+        # because the hotspots on it are the interface.
         if len(profile.resolutions) > 0:
-            resolutions_page = ResolutionsPage(self._device, profile)
-            page = self.view_stack.add_titled(
-                resolutions_page, "sensitivity", _("Sensitivity")
-            )
-            page.set_icon_name("input-tablet-symbolic")
+            self._add_group(ResolutionsGroup(self._device, profile))
+            self._add_group(ReportRateGroup(profile))
 
         if len(profile.buttons) > 0:
-            buttons_page = ButtonsPage(self._device, profile, self._stage)
-            page = self.view_stack.add_titled(buttons_page, "buttons", _("Buttons"))
-            page.set_icon_name("input-mouse-symbolic")
+            self._add_group(ButtonsGroup(self._device, profile, self._stage))
 
         if len(profile.leds) > 0:
-            leds_page = LedsPage(self._device, profile)
-            page = self.view_stack.add_titled(leds_page, "leds", _("LEDs"))
-            page.set_icon_name("display-brightness-symbolic")
+            self._add_group(LedsGroup(self._device, profile, self._stage))
 
-        # Preserve the visible page across profile switches when possible.
-        if previous_page and self.view_stack.get_child_by_name(previous_page):
-            self.view_stack.set_visible_child_name(previous_page)
-
-        # A drawing with no callouts and no LEDs — a keyboard, or a device we
+        # A drawing with no hotspots and no LEDs — a keyboard, or a device we
         # have no artwork for — is decoration, so don't give it half the window.
-        assert self._stage is not None
         self._stage.set_visible(self._stage.has_annotations)
+        self.button_labels.set_sensitive(self._stage.has_annotations)
 
-        self._sync_stage_to_page()
-        self._sync_pages_to_layout()
+        self._sync_groups_to_layout()
 
-    def _on_visible_page_changed(self, *_args) -> None:
-        self._sync_stage_to_page()
+    def _add_group(self, group: Gtk.Widget) -> None:
+        self.settings_page.add(group)
+        self._groups.append(group)
 
     def _on_layout_changed(self, *_args) -> None:
-        self._sync_pages_to_layout()
+        self._sync_groups_to_layout()
 
-    def _sync_stage_to_page(self) -> None:
-        # The drawing follows the page, emphasising the buttons on the Buttons
-        # page and the LEDs on the LEDs page.
-        if self._stage is None:
-            return
-        name = self.view_stack.get_visible_child_name()
-        self._stage.set_mode(self._PAGE_MODES.get(name, StageMode.SENSITIVITY))
-
-    def _sync_pages_to_layout(self) -> None:
-        # Any page that relies on the drawing for interaction has to offer a
+    def _sync_groups_to_layout(self) -> None:
+        # Any group that relies on the drawing for interaction has to offer a
         # list instead whenever the drawing is not on screen — either because
         # the layout is too narrow for it, or because this device has no
         # artwork worth showing.
         stage_hidden = (
             self.is_narrow or self._stage is None or not self._stage.get_visible()
         )
-        child = self.view_stack.get_first_child()
-        while child is not None:
-            if hasattr(child, "set_narrow"):
-                child.set_narrow(stage_hidden)
-            child = child.get_next_sibling()
+        for group in self._groups:
+            if hasattr(group, "set_narrow"):
+                group.set_narrow(stage_hidden)
 
     def _on_device_resync(self, device: RatbagdDevice) -> None:
         root = self.get_root()
@@ -248,6 +225,11 @@ class MousePerspective(Adw.NavigationPage):
     def _on_apply_button_clicked(self, _button: Gtk.Button) -> None:
         assert self._device is not None
         self._device.commit()
+
+    @Gtk.Template.Callback("_on_labels_button_toggled")
+    def _on_labels_button_toggled(self, button: Gtk.ToggleButton) -> None:
+        if self._stage is not None:
+            self._stage.labels_visible = button.get_active()
 
     def _on_profile_notify_disabled(
         self, _profile: RatbagdProfile, _pspec: Optional[GObject.ParamSpec]

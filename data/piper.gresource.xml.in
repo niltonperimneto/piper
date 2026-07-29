@@ -7,15 +7,16 @@
 
         <file preprocess="xml-stripblanks">ui/AdvancedPage.ui</file>
         <file preprocess="xml-stripblanks">ui/ButtonDialog.ui</file>
-        <file preprocess="xml-stripblanks">ui/ButtonsPage.ui</file>
+        <file preprocess="xml-stripblanks">ui/ButtonsGroup.ui</file>
         <file preprocess="xml-stripblanks">ui/DeviceRow.ui</file>
         <file preprocess="xml-stripblanks">ui/ErrorPerspective.ui</file>
         <file preprocess="xml-stripblanks">ui/LedDialog.ui</file>
-        <file preprocess="xml-stripblanks">ui/LedsPage.ui</file>
+        <file preprocess="xml-stripblanks">ui/LedsGroup.ui</file>
         <file preprocess="xml-stripblanks">ui/MousePerspective.ui</file>
-        <file preprocess="xml-stripblanks">ui/OptionButton.ui</file>
         <file preprocess="xml-stripblanks">ui/ProfileRow.ui</file>
-        <file preprocess="xml-stripblanks">ui/ResolutionsPage.ui</file>
+        <file preprocess="xml-stripblanks">ui/ReportRateGroup.ui</file>
+        <file preprocess="xml-stripblanks">ui/ResolutionsGroup.ui</file>
+        <file preprocess="xml-stripblanks">ui/StageHotspot.ui</file>
         <file preprocess="xml-stripblanks">ui/WelcomePerspective.ui</file>
         <file preprocess="xml-stripblanks">ui/Window.ui</file>
 

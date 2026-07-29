@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.22"/>
+  <requires lib="libadwaita" version="1.9"/>
+  <template class="LedsGroup" parent="AdwPreferencesGroup">
+    <property name="title" translatable="yes">Lighting</property>
+    <property name="description" translatable="yes">Configure the color and effect of each LED</property>
+  </template>
+</interface>

@@ -5,13 +5,13 @@ from typing import Optional
 
 from .buttondialog import ButtonDialog
 from .devicestage import DeviceStage
-from .optionbutton import OptionButton
 from .ratbagd import (
     RatbagdButton,
     RatbagdDevice,
     RatbagdProfile,
     evcode_to_str,
 )
+from .stagehotspot import StageHotspot
 from .util.gobject import connect_signal_with_weak_ref
 
 import gi
@@ -21,18 +21,17 @@ gi.require_version("Adw", "1")
 from gi.repository import Gtk, GObject, Adw  # noqa
 
 
-@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonsPage.ui")
-class ButtonsPage(Adw.Bin):
-    """The stack page exposing the button configuration.
+@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonsGroup.ui")
+class ButtonsGroup(Adw.PreferencesGroup):
+    """The button configuration, as a fallback list.
 
-    Buttons are configured from callouts placed on the shared device drawing.
-    The same buttons are also listed here, for the narrow layout where there is
-    no drawing, and for buttons the drawing has no leader line for.
+    Buttons are configured from hotspots placed on the device drawing. This
+    group lists the same buttons for the narrow layout where there is no
+    drawing, and for buttons the drawing has no leader line for; when the
+    drawing can reach every button it hides itself entirely.
     """
 
-    __gtype_name__ = "ButtonsPage"
-
-    buttons_group: Adw.PreferencesGroup = Gtk.Template.Child()  # type: ignore
+    __gtype_name__ = "ButtonsGroup"
 
     def __init__(
         self,
@@ -42,33 +41,30 @@ class ButtonsPage(Adw.Bin):
         *args,
         **kwargs,
     ) -> None:
-        """Instantiates a new ButtonsPage."""
+        """Instantiates a new ButtonsGroup."""
         super().__init__(*args, **kwargs)
         self.init_template()
 
         self._device = ratbagd_device
         self._profile = profile
         self._stage = stage
-        self._sizegroup = Gtk.SizeGroup(mode=Gtk.SizeGroupMode.HORIZONTAL)
         self._narrow = False
         self._rows: list[Adw.ActionRow] = []
         self._unplaced: list[RatbagdButton] = []
 
         for ratbagd_button in profile.buttons:
-            button = OptionButton()
-            self._on_button_mapping_changed(ratbagd_button, None, button)
-            button.connect("clicked", self._on_button_clicked, ratbagd_button)
+            hotspot = StageHotspot(badge=str(ratbagd_button.index + 1))
+            self._on_button_mapping_changed(ratbagd_button, None, hotspot)
+            hotspot.connect("clicked", self._on_button_clicked, ratbagd_button)
             connect_signal_with_weak_ref(
                 self,
                 ratbagd_button,
                 "notify::action-type",
                 self._on_button_mapping_changed,
-                button,
+                hotspot,
             )
 
-            if stage.add(button, f"#button{ratbagd_button.index}"):
-                self._sizegroup.add_widget(button)
-            else:
+            if not stage.add(hotspot, f"#button{ratbagd_button.index}"):
                 # The drawing has no leader line for this button, so it can
                 # never be reached from the drawing.
                 self._unplaced.append(ratbagd_button)
@@ -78,25 +74,29 @@ class ButtonsPage(Adw.Bin):
         self._update_row_visibility()
 
     def set_narrow(self, narrow: bool) -> None:
-        """Tells the page whether the device drawing is currently shown."""
+        """Tells the group whether the device drawing is currently shown."""
         if narrow == self._narrow:
             return
         self._narrow = narrow
         self._update_row_visibility()
 
     def _update_row_visibility(self) -> None:
-        # With the drawing on screen its callouts are the interface, so only
+        # With the drawing on screen its hotspots are the interface, so only
         # the buttons it cannot point at need a row of their own.
         for button, row in zip(self._profile.buttons, self._rows):
             row.set_visible(self._narrow or button in self._unplaced)
 
-        self.buttons_group.set_visible(any(row.get_visible() for row in self._rows))
+        self.set_visible(any(row.get_visible() for row in self._rows))
 
     def _build_row(self, ratbagd_button: RatbagdButton) -> Adw.ActionRow:
         row = Adw.ActionRow(
             title=_("Button {}").format(ratbagd_button.index + 1),
             subtitle=self._get_label_for_button(ratbagd_button),
             activatable=True,
+            # The settings column is narrow; ellipsize rather than let Pango
+            # hyphenate a two-word title across two lines.
+            title_lines=1,
+            subtitle_lines=1,
         )
         row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         row.connect("activated", self._on_row_activated, ratbagd_button)
@@ -107,7 +107,7 @@ class ButtonsPage(Adw.Bin):
             self._on_row_mapping_changed,
             row,
         )
-        self.buttons_group.add(row)
+        self.add(row)
         return row
 
     def _get_label_for_button(self, ratbagd_button: RatbagdButton) -> str:
@@ -133,9 +133,9 @@ class ButtonsPage(Adw.Bin):
         self,
         ratbagd_button: RatbagdButton,
         _pspec: Optional[GObject.ParamSpec],
-        optionbutton: OptionButton,
+        hotspot: StageHotspot,
     ) -> None:
-        optionbutton.set_label(self._get_label_for_button(ratbagd_button))
+        hotspot.set_text(self._get_label_for_button(ratbagd_button))
 
     def _on_row_mapping_changed(
         self,
@@ -146,7 +146,7 @@ class ButtonsPage(Adw.Bin):
         row.set_subtitle(self._get_label_for_button(ratbagd_button))
 
     def _on_button_clicked(
-        self, _button: OptionButton, ratbagd_button: RatbagdButton
+        self, _hotspot: StageHotspot, ratbagd_button: RatbagdButton
     ) -> None:
         self._open_dialog(ratbagd_button)
 

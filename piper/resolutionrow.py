@@ -31,6 +31,9 @@ class ResolutionRow(Adw.ActionRow):
         self._cap_disable = RatbagdResolution.CAP_DISABLE in resolution.capabilities
 
         self.set_title(_("DPI {}").format(resolution.index + 1))
+        # The row shares a narrow column with a spin button and two buttons, so
+        # without this Pango hyphenates the title down two lines ("D-/PI 1").
+        self.set_title_lines(1)
         self.set_activatable(False)
 
         self._active_icon = Gtk.Image(
@@ -51,8 +54,11 @@ class ResolutionRow(Adw.ActionRow):
             digits=0,
             snap_to_ticks=True,
             valign=Gtk.Align.CENTER,
-            width_chars=6,
+            # Five digits covers every resolution ratbagd reports; a sixth only
+            # took width away from the title.
+            width_chars=5,
         )
+        self.spin_button.add_css_class("numeric")
         self.add_suffix(self.spin_button)
         adjustment.connect("value-changed", self._on_value_changed)
 

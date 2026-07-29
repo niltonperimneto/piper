@@ -14,30 +14,25 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, GObject, Gtk  # noqa
 
 
-@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ResolutionsPage.ui")
-class ResolutionsPage(Adw.PreferencesPage):
-    """The stack page exposing the resolution configuration and the report
-    rate selection."""
+@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ResolutionsGroup.ui")
+class ResolutionsGroup(Adw.PreferencesGroup):
+    """The resolutions the profile can switch between."""
 
-    __gtype_name__ = "ResolutionsPage"
+    __gtype_name__ = "ResolutionsGroup"
 
     add_resolution_row: Adw.ButtonRow = Gtk.Template.Child()  # type: ignore
-    report_rate_group: Adw.PreferencesGroup = Gtk.Template.Child()  # type: ignore
-    report_rate_toggles: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
     resolutions_listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self, device: RatbagdDevice, profile: RatbagdProfile, *args, **kwargs
     ) -> None:
-        """Instantiates a new ResolutionsPage."""
+        """Instantiates a new ResolutionsGroup."""
         super().__init__(*args, **kwargs)
         self.init_template()
 
         self._device = device
         self._profile = profile
         self._listbox_rows: dict[RatbagdResolution, ResolutionRow] = {}
-
-        self._init_report_rates()
 
         for resolution in profile.resolutions:
             if not resolution.is_disabled:
@@ -51,28 +46,6 @@ class ResolutionsPage(Adw.PreferencesPage):
             )
 
         self._update_add_row_state()
-
-    def _init_report_rates(self) -> None:
-        profile = self._profile
-        supported = profile.report_rate != 0 and len(profile.report_rates) != 0
-        self.report_rate_group.set_visible(supported)
-        if not supported:
-            return
-
-        for rate in profile.report_rates:
-            toggle = Adw.Toggle(name=str(rate), label=str(rate))
-            self.report_rate_toggles.add(toggle)
-
-        self._rate_handler = self.report_rate_toggles.connect(
-            "notify::active-name", self._on_report_rate_toggled
-        )
-        self._profile_report_rate_handler = connect_signal_with_weak_ref(
-            self,
-            profile,
-            "notify::report-rate",
-            self._on_profile_report_rate_changed,
-        )
-        self._update_widget_report_rate()
 
     def _add_resolution_row(self, resolution: RatbagdResolution) -> None:
         if resolution in self._listbox_rows:
@@ -119,6 +92,46 @@ class ResolutionsPage(Adw.PreferencesPage):
                 if resolution.is_disabled:
                     resolution.set_disabled(False)
                     break
+
+
+@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ReportRateGroup.ui")
+class ReportRateGroup(Adw.PreferencesGroup):
+    """How often the device reports movement.
+
+    Hides itself on devices that do not expose the setting, which is most of
+    them, so callers can add it unconditionally.
+    """
+
+    __gtype_name__ = "ReportRateGroup"
+
+    report_rate_toggles: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
+
+    def __init__(self, profile: RatbagdProfile, *args, **kwargs) -> None:
+        """Instantiates a new ReportRateGroup."""
+        super().__init__(*args, **kwargs)
+        self.init_template()
+
+        self._profile = profile
+
+        supported = profile.report_rate != 0 and len(profile.report_rates) != 0
+        self.set_visible(supported)
+        if not supported:
+            return
+
+        for rate in profile.report_rates:
+            toggle = Adw.Toggle(name=str(rate), label=str(rate))
+            self.report_rate_toggles.add(toggle)
+
+        self._rate_handler = self.report_rate_toggles.connect(
+            "notify::active-name", self._on_report_rate_toggled
+        )
+        self._profile_report_rate_handler = connect_signal_with_weak_ref(
+            self,
+            profile,
+            "notify::report-rate",
+            self._on_profile_report_rate_changed,
+        )
+        self._update_widget_report_rate()
 
     def _on_report_rate_toggled(
         self, toggles: Adw.ToggleGroup, _pspec: GObject.ParamSpec
