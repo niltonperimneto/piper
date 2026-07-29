@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.22"/>
+  <requires lib="libadwaita" version="1.9"/>
+  <template class="ResolutionsGroup" parent="AdwPreferencesGroup">
+    <property name="title" translatable="yes">Resolutions</property>
+    <child>
+      <object class="GtkListBox" id="resolutions_listbox">
+        <property name="selection-mode">none</property>
+        <signal name="row-activated" handler="_on_row_activated"/>
+        <style>
+          <class name="boxed-list"/>
+        </style>
+        <child>
+          <object class="AdwButtonRow" id="add_resolution_row">
+            <property name="title" translatable="yes">Add Resolution</property>
+            <property name="start-icon-name">list-add-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Add a new resolution to the profile</property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </template>
+</interface>

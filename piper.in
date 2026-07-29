@@ -5,11 +5,16 @@ import os
 import sys
 
 gi.require_version('Gio', '2.0')
-gi.require_version('Gtk', '3.0')
-from gi.repository import Gio, Gtk
+gi.require_version('Gtk', '4.0')
+gi.require_version('Adw', '1')
+from gi.repository import Adw, Gio, Gtk
 gtk_version = Gtk.get_major_version(), Gtk.get_minor_version()
 if gtk_version < (@gtk_major_version@, @gtk_minor_version@):
     print("Version of GTK is too old, @gtk_major_version@.@gtk_minor_version@ required", file=sys.stderr)
+    sys.exit(1)
+adw_version = Adw.get_major_version(), Adw.get_minor_version()
+if adw_version < (@adw_major_version@, @adw_minor_version@):
+    print("Version of libadwaita is too old, @adw_major_version@.@adw_minor_version@ required", file=sys.stderr)
     sys.exit(1)
 
 @devel@
@@ -23,8 +28,6 @@ def install_excepthook():
 
     def new_hook(etype, evalue, etb):
         old_hook(etype, evalue, etb)
-        while Gtk.main_level():
-            Gtk.main_quit()
         sys.exit()
     sys.excepthook = new_hook
 
@@ -43,5 +46,5 @@ if __name__ == "__main__":
     gettext.textdomain('piper')
 
     signal.signal(signal.SIGINT, signal.SIG_DFL)
-    exit_status = Application(@RATBAGD_API_VERSION@).run(sys.argv)
+    exit_status = Application(@RATBAGD_API_VERSION@, '@version@').run(sys.argv)
     sys.exit(exit_status)

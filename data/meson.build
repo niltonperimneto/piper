@@ -21,10 +21,6 @@ install_man(
      install_dir: man1dir,
 )
 
-about_dialog = configure_file(input: 'ui/AboutDialog.ui.in',
-                              output: 'AboutDialog.ui',
-                              configuration: conf)
-
 install_data('org.freedesktop.Piper.svg', install_dir: icondir)
 install_data('org.freedesktop.Piper-symbolic.svg', install_dir: symbolicicondir)
 
@@ -66,7 +62,6 @@ gresource = configure_file(input: 'piper.gresource.xml.in',
 
 gnome.compile_resources('piper', gresource,
                         source_dir: '.',
-                        dependencies: [about_dialog],
                         gresource_bundle: true,
                         install: true,
                         install_dir: pkgdatadir)

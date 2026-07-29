@@ -27,7 +27,7 @@ from enum import IntEnum
 from evdev import ecodes
 from gettext import gettext as _
 from gi.repository import Gio, GLib, GObject
-from typing import List, Optional, Tuple, Union
+from typing import Optional, Union
 
 
 # Deferred translations, see https://docs.python.org/3/library/gettext.html#deferred-translations
@@ -181,11 +181,11 @@ class _RatbagdDBus(GObject.GObject):
         self._proxy.connect("g-properties-changed", self._on_properties_changed)
         self._proxy.connect("g-signal", self._on_signal_received)
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         # Implement this in derived classes to respond to property changes.
         pass
 
-    def _on_signal_received(self, proxy, sender_name, signal_name, parameters):
+    def _on_signal_received(self, _proxy, _sender_name, signal_name, parameters):
         # Implement this in derived classes to respond to signals.
         pass
 
@@ -259,6 +259,9 @@ class _RatbagdDBus(GObject.GObject):
     def __eq__(self, other):
         return other and self._object_path == other._object_path
 
+    def __hash__(self):
+        return hash(self._object_path)
+
 
 class Ratbagd(_RatbagdDBus):
     """The ratbagd top-level object. Provides a list of devices available
@@ -293,7 +296,7 @@ class Ratbagd(_RatbagdDBus):
     def _on_name_owner_changed(self, *kwargs):
         self.emit("daemon-disappeared")
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             new_device_object_paths = changed_props["Devices"]
         except KeyError:
@@ -360,11 +363,11 @@ class RatbagdDevice(_RatbagdDBus):
         # Use a SHA1 of our object path as our device's ID
         self._id = hashlib.sha1(object_path.encode("utf-8")).hexdigest()
 
-    def _on_signal_received(self, proxy, sender_name, signal_name, parameters):
+    def _on_signal_received(self, _proxy, _sender_name, signal_name, parameters):
         if signal_name == "Resync":
             self.emit("resync")
 
-    def _on_active_profile_changed(self, profile, pspec):
+    def _on_active_profile_changed(self, profile, _pspec):
         if profile.is_active:
             self.emit("active-profile-changed", self._profiles[profile.index])
 
@@ -458,16 +461,18 @@ class RatbagdProfile(_RatbagdDBus):
         self._leds = [RatbagdLed(objpath) for objpath in result]
         self._subscribe_dirty(self._leds)
 
-    def _subscribe_dirty(self, objects: List[GObject.GObject]):
+    def _subscribe_dirty(self, objects: list[GObject.GObject]):
         for obj in objects:
             obj.connect("notify", self._on_obj_notify)
 
-    def _on_obj_notify(self, obj: GObject.GObject, pspec: Optional[GObject.ParamSpec]):
+    def _on_obj_notify(
+        self, _obj: GObject.GObject, _pspec: Optional[GObject.ParamSpec]
+    ):
         if not self._dirty:
             self._dirty = True
             self.notify("dirty")
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             angle_snapping = changed_props["AngleSnapping"]
         except KeyError:
@@ -684,7 +689,7 @@ class RatbagdResolution(_RatbagdDBus):
             self._get_dbus_property_nonnull("Resolution")
         )
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             resolution = self._convert_resolution_from_dbus(changed_props["Resolution"])
         except KeyError:
@@ -742,8 +747,8 @@ class RatbagdResolution(_RatbagdDBus):
 
     @staticmethod
     def _convert_resolution_from_dbus(
-        res: Union[int, Tuple[int, int]],
-    ) -> Union[Tuple[int], Tuple[int, int]]:
+        res: Union[int, tuple[int, int]],
+    ) -> Union[tuple[int], tuple[int, int]]:
         """
         Convert resolution from what D-Bus API returns - either an int or a tuple of two ints, to a tuple of either one or two ints.
         """
@@ -887,7 +892,7 @@ class RatbagdButton(_RatbagdDBus):
     def __init__(self, object_path):
         super().__init__("Button", object_path)
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         if "Mapping" in changed_props.keys():
             self.notify("action-type")
 
@@ -990,7 +995,7 @@ class RatbagdButton(_RatbagdDBus):
 
     @GObject.Property
     def disabled(self):
-        type, unused = self._mapping()
+        type, _unused = self._mapping()
         return type == RatbagdButton.ActionType.NONE
 
     def disable(self):
@@ -1191,7 +1196,7 @@ class RatbagdLed(_RatbagdDBus):
         """
         self._set_dbus_property("Brightness", "u", brightness)
 
-    def _on_properties_changed(self, proxy, changed_props, invalidated_props):
+    def _on_properties_changed(self, _proxy, changed_props, _invalidated_props):
         try:
             brightness = changed_props["Brightness"]
         except KeyError:

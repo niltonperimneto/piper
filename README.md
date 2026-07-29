@@ -89,6 +89,52 @@ following command:
 meson test -C builddir
 ```
 
+Using the device drawing
+------------------------
+
+Most of a device is configured from the drawing rather than from a list. Each
+part that can be configured carries a colored dot at the end of its leader line:
+
+* hover a button or an LED **on the drawing itself** and it lights up, and its
+  dot opens out to show what it currently does,
+* hover the dot for the same effect, and click either one to configure it,
+* the button in the header reveals every label at once, for when you want to
+  read the whole device at a glance rather than one part at a time.
+
+The dot colors are derived from the desktop accent color, one hue each.
+
+Testing the adaptive layout
+---------------------------
+
+Piper's window rearranges itself below 800sp: the device drawing is dropped and
+the settings fall back to plain lists, including one listing every button. The
+drawing also scales down as the window narrows, so it is worth dragging the
+window edge continuously rather than only checking the two end states.
+
+libadwaita can simulate small screens without one, so this is testable on a
+desktop:
+
+* press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> in the window, or
+* start Piper with `ADW_DEBUG_ADAPTIVE_PREVIEW=1`, or
+* open the GTK Inspector and use the Adaptive Preview group on its Adwaita page.
+
+The preview offers device and shell presets, rotation, and bezel and cutout
+simulation.
+
+Three related variables are useful for the parts of the interface that follow
+system preferences — the accent colour the hotspots take their hues from, and
+the light and dark variants of the wash behind the drawing:
+
+```sh
+ADW_DEBUG_COLOR_SCHEME=prefer-dark piper
+ADW_DEBUG_ACCENT_COLOR=green piper
+ADW_DEBUG_HIGH_CONTRAST=1 piper
+```
+
+The LED animations stop when animations are switched off, and also when the
+reduced motion preference is set; the LEDs still show their configured colour,
+they just stop moving. The hover glow stops fading in and appears at once.
+
 Source
 ======
 

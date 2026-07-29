@@ -3,25 +3,22 @@
 import sys
 
 from gettext import gettext as _
-from typing import List, Optional, Tuple, Union
+from typing import Optional, Union
 
 from .ratbagd import RatbagdButton, RatbagdMacro, RatbagDeviceType
 
 import gi
 
-gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, GObject, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, GObject, Gtk  # noqa
 
 
-@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonRow.ui")
-class ButtonRow(Gtk.ListBoxRow):
-    """A Gtk.ListBoxRow subclass to implement the rows that show up in the
-    ButtonDialog's Gtk.ListBox. It doesn't do much besides moving UI code into a
-    .ui file."""
+class ButtonRow(Adw.ActionRow):
+    """An Adw.ActionRow to implement the rows that show up in the
+    ButtonDialog's Gtk.ListBox."""
 
     __gtype_name__ = "ButtonRow"
-
-    description_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self,
@@ -32,34 +29,32 @@ class ButtonRow(Gtk.ListBoxRow):
         *args,
         **kwargs,
     ) -> None:
-        """Instantiates a new ButtonRow.
+        """Instantiates a new ButtonRow."""
+        super().__init__(*args, **kwargs)
+        self.section = section
+        self.action_type = action_type
+        self.value = value
 
-        @param description The text to display in the row, as str.
-        @param section The section this row belongs to, as str.
-        @param action_type The type of this row's mapping, as one of
-                           RatbagdButton.ActionType.*.
-        @param value The value to set when this row is activated. The type needs
-                     to match the action_type, e.g. for it should be int for
-                     RatbagdButton.ActionType.BUTTON.
-        """
-        Gtk.ListBoxRow.__init__(self, *args, **kwargs)
-        self._section = section
-        self._action_type = action_type
-        self._value = value
+        self.set_title(description)
+        self.set_activatable(True)
 
-        self.description_label.set_text(description)
+        self.check = Gtk.Image(icon_name="object-select-symbolic", visible=False)
+        self.add_suffix(self.check)
 
-    @GObject.Property
+    @property
     def description(self) -> str:
-        return self.description_label.get_text()
+        return self.get_title()
 
 
 @Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ButtonDialog.ui")
-class ButtonDialog(Gtk.Dialog):
-    """A Gtk.Dialog subclass to implement the dialog that shows the
-    configuration options for button mappings."""
+class ButtonDialog(Adw.Dialog):
+    """An Adw.Dialog to configure the mapping of a button."""
 
     __gtype_name__ = "ButtonDialog"
+
+    __gsignals__ = {
+        "response": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+    }
 
     LEFT_HANDED_MODE = -1000
     RIGHT_HANDED_MODE = -1001
@@ -67,22 +62,21 @@ class ButtonDialog(Gtk.Dialog):
     # Gdk uses an offset of 8 from the keycodes defined in linux/input.h.
     _XORG_KEYCODE_OFFSET = 8
 
-    empty_search_placeholder: Gtk.Box = Gtk.Template.Child()  # type: ignore
+    apply: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    cancel: Gtk.Button = Gtk.Template.Child()  # type: ignore
+    check_keystroke: Gtk.Image = Gtk.Template.Child()  # type: ignore
+    handedness_toggles: Adw.ToggleGroup = Gtk.Template.Child()  # type: ignore
     label_keystroke: Gtk.Label = Gtk.Template.Child()  # type: ignore
     label_preview: Gtk.Label = Gtk.Template.Child()  # type: ignore
     listbox: Gtk.ListBox = Gtk.Template.Child()  # type: ignore
-    radio_left_handed: Gtk.RadioButton = Gtk.Template.Child()  # type: ignore
-    radio_right_handed: Gtk.RadioButton = Gtk.Template.Child()  # type: ignore
-    row_keystroke: Gtk.ListBoxRow = Gtk.Template.Child()  # type: ignore
-    row_keystroke_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
-    search_bar: Gtk.SearchBar = Gtk.Template.Child()  # type: ignore
+    row_keystroke: Adw.ActionRow = Gtk.Template.Child()  # type: ignore
     search_entry: Gtk.SearchEntry = Gtk.Template.Child()  # type: ignore
     stack: Gtk.Stack = Gtk.Template.Child()  # type: ignore
 
     def __init__(
         self,
         ratbagd_button: RatbagdButton,
-        buttons: List[RatbagdButton],
+        buttons: list[RatbagdButton],
         device_type: RatbagDeviceType,
         *args,
         **kwargs,
@@ -91,16 +85,25 @@ class ButtonDialog(Gtk.Dialog):
 
         @param ratbagd_button The button to configure, as ratbagd.RatbagdButton.
         @param buttons The buttons on this device, as [ratbagd.RatbagdButton].
-        @param devicetype The type of this device, as ratbagd.RatbagDeviceType.
+        @param device_type The type of this device, as ratbagd.RatbagDeviceType.
         """
-        Gtk.Dialog.__init__(self, *args, **kwargs)
-        self._grab_pointer: Optional[Gdk.Device] = None
+        super().__init__(*args, **kwargs)
+        self.init_template()
+
         self._current_macro: Optional[RatbagdMacro] = None
         self._button = ratbagd_button
         self._device_type = device_type
         self._action_type = self._button.action_type
+        self._checked_row: Optional[Gtk.ListBoxRow] = None
+        self._shortcuts_inhibited = False
 
-        if self.action_type == RatbagdButton.ActionType.NONE:
+        key_controller = Gtk.EventControllerKey()
+        key_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+        key_controller.connect("key-pressed", self._on_key_pressed)
+        key_controller.connect("key-released", self._on_key_released)
+        self.add_controller(key_controller)
+
+        if self._action_type == RatbagdButton.ActionType.NONE:
             self._mapping = None
         elif self._action_type == RatbagdButton.ActionType.BUTTON:
             self._mapping = self._button.mapping
@@ -113,231 +116,250 @@ class ButtonDialog(Gtk.Dialog):
         else:
             self._mapping = -1
 
-        self._init_ui(buttons)
+        self.cancel.connect(
+            "clicked", lambda _button: self.emit("response", Gtk.ResponseType.CANCEL)
+        )
+        self.connect("closed", lambda _dialog: self._release_grab())
 
-    def _init_ui(self, buttons: List[RatbagdButton]) -> None:
         if self._device_type is RatbagDeviceType.MOUSE and self._button.index in [0, 1]:
-            self._init_primary_buttons_ui()
+            self._init_handedness_ui()
         else:
-            self._init_other_buttons_ui(buttons)
+            self._init_mapping_list_ui(buttons)
 
-    def _init_primary_buttons_ui(self) -> None:
-        # Shows the listbox to swap the primary buttons.
+    def _init_handedness_ui(self) -> None:
+        # Primary buttons are configured by choosing the handedness rather
+        # than by mapping them individually.
         self.stack.set_visible_child_name("handedness")
-        # Left mouse button (index 0) is mapped to right mouse button, where
-        # mappings are 1-indexed and thus right mouse click has value 2.
-        # Or, right mouse button (index 1) is mapped to left mouse button,
-        # which has value 1.
-        if (
+
+        left_handed = (
             self._button.index == 0
             and self._mapping == 2
             or self._button.index == 1
             and self._mapping == 1
-        ):
-            self.radio_left_handed.set_active(True)
-        else:
-            self.radio_right_handed.set_active(True)
-
-    def _init_other_buttons_ui(self, buttons: List[RatbagdButton]) -> None:
-        # Shows the listbox to map non-primary buttons.
-        self.listbox.set_header_func(self._listbox_header_func)
-        self.listbox.set_filter_func(self._listbox_filter_func)
-        self.listbox.set_placeholder(self.empty_search_placeholder)
-        self.search_entry.connect(
-            "notify::text", lambda o, p: self.listbox.invalidate_filter()
         )
+        self.handedness_toggles.set_active_name("left" if left_handed else "right")
 
-        i = 0
-        for button in buttons:
-            key, name = self._get_button_name_and_description(button)
-            # Translators: section header for mapping one button's click to another.
-            row = ButtonRow(
-                name,
-                _("Button mapping"),
-                RatbagdButton.ActionType.BUTTON,
-                button.index + 1,
-            )
-            self.listbox.insert(row, i)
-            if (
-                self._action_type == RatbagdButton.ActionType.BUTTON
-                and button.index + 1 == self._button.mapping
-            ):
-                self.listbox.select_row(row)
-            i += 1
-        for key, name in RatbagdButton.SPECIAL_DESCRIPTION.items():
-            if name in ["Unknown", "Invalid"]:
-                continue
-            # Translators: section header for assigning special functions to buttons.
-            row = ButtonRow(
-                _(name), _("Special mapping"), RatbagdButton.ActionType.SPECIAL, key
-            )
-            self.listbox.insert(row, i)
-            if (
-                self._action_type == RatbagdButton.ActionType.SPECIAL
-                and key == self._mapping
-            ):
-                self.listbox.select_row(row)
-            i += 1
+    def _init_mapping_list_ui(self, buttons: list[RatbagdButton]) -> None:
+        self.stack.set_visible_child_name("overview")
 
-        row = ButtonRow(_("Disable"), _("Other"), RatbagdButton.ActionType.NONE, None)
-        row.set_sensitive(RatbagdButton.ActionType.NONE in self._button.action_types)
-        self.listbox.insert(row, i)
-        i += 1
-        if self._action_type == RatbagdButton.ActionType.NONE:
-            self.listbox.select_row(row)
+        self.listbox.set_header_func(self._listbox_header_func)
+        self.search_entry.connect("search-changed", self._on_search_changed)
+        self.listbox.set_filter_func(self._listbox_filter_func)
 
-        if self._action_type == RatbagdButton.ActionType.MACRO:
-            self._create_current_macro(macro=self._mapping)
-        elif self._action_type == RatbagdButton.ActionType.KEY:
-            macro = RatbagdMacro()
-            macro.append(RatbagdButton.Macro.KEY_PRESS, self._mapping)
-            macro.append(RatbagdButton.Macro.KEY_RELEASE, self._mapping)
-            self._create_current_macro(macro=macro)
-        else:
+        if RatbagdButton.ActionType.BUTTON in self._button.action_types:
+            for button in buttons:
+                # We can't map a button to itself.
+                if button is self._button:
+                    continue
+
+                # We map to the button's index + 1, as that is how buttons
+                # are counted.
+                value = button.index + 1
+                if button.index in RatbagdButton.BUTTON_DESCRIPTION:
+                    description = _(RatbagdButton.BUTTON_DESCRIPTION[button.index])
+                else:
+                    description = _("Button {}").format(value)
+                row = ButtonRow(
+                    description,
+                    _("Mouse Buttons"),
+                    RatbagdButton.ActionType.BUTTON,
+                    value,
+                )
+                self.listbox.append(row)
+
+                if (
+                    self._action_type == RatbagdButton.ActionType.BUTTON
+                    and self._mapping == value
+                ):
+                    self._set_checked_row(row)
+
+        if RatbagdButton.ActionType.SPECIAL in self._button.action_types:
+            for special in RatbagdButton.ActionSpecial:
+                if special in (
+                    RatbagdButton.ActionSpecial.INVALID,
+                    RatbagdButton.ActionSpecial.UNKNOWN,
+                ):
+                    continue
+                row = ButtonRow(
+                    _(RatbagdButton.SPECIAL_DESCRIPTION[special]),
+                    _("Special Actions"),
+                    RatbagdButton.ActionType.SPECIAL,
+                    special,
+                )
+                self.listbox.append(row)
+
+                if (
+                    self._action_type == RatbagdButton.ActionType.SPECIAL
+                    and self._mapping == special
+                ):
+                    self._set_checked_row(row)
+
+        if RatbagdButton.ActionType.MACRO in self._button.action_types:
+            # Keys are treated as single-keystroke macros; the row to record
+            # them is part of the ui file, at the end of the list.
             self._create_current_macro()
 
-    def _create_current_macro(self, macro: Optional[RatbagdMacro] = None) -> None:
-        if macro is not None:
-            self._current_macro = macro
-            self._on_macro_updated(macro, None)
+            if self._action_type in (
+                RatbagdButton.ActionType.MACRO,
+                RatbagdButton.ActionType.KEY,
+            ):
+                self._set_checked_row(self.row_keystroke)
         else:
-            self._current_macro = RatbagdMacro()
-        self._current_macro.connect("macro-set", self._on_macro_set)
-        self._current_macro.connect("notify::keys", self._on_macro_updated)
+            self.row_keystroke.set_visible(False)
 
-    def _listbox_header_func(self, row: ButtonRow, before: ButtonRow) -> None:
+        if RatbagdButton.ActionType.NONE in self._button.action_types:
+            row = ButtonRow(
+                _("Turn Off This Button"),
+                _("Other"),
+                RatbagdButton.ActionType.NONE,
+                0,
+            )
+            self.listbox.append(row)
+
+            if self._action_type == RatbagdButton.ActionType.NONE:
+                self._set_checked_row(row)
+
+    def _set_checked_row(self, row: Gtk.ListBoxRow) -> None:
+        # Move the checkmark that indicates the current mapping.
+        if self._checked_row is self.row_keystroke:
+            self.check_keystroke.set_visible(False)
+        elif isinstance(self._checked_row, ButtonRow):
+            self._checked_row.check.set_visible(False)
+
+        self._checked_row = row
+        if row is self.row_keystroke:
+            self.check_keystroke.set_visible(True)
+        elif isinstance(row, ButtonRow):
+            row.check.set_visible(True)
+
+    def _on_search_changed(self, _entry: Gtk.SearchEntry) -> None:
+        self.listbox.invalidate_filter()
+
+    def _listbox_filter_func(self, row: Gtk.ListBoxRow) -> bool:
+        if not isinstance(row, ButtonRow):
+            return True
+
+        query = self.search_entry.get_text().lower()
+        return query in row.description.lower()
+
+    def _listbox_header_func(
+        self, row: Gtk.ListBoxRow, before: Optional[Gtk.ListBoxRow]
+    ) -> None:
         # Adds headers to those rows where a new category starts, to separate
         # different kinds of mappings.
-        if row == self.row_keystroke:
-            separator = Gtk.Separator(
-                orientation=Gtk.Orientation.HORIZONTAL, margin_top=18
-            )
-            row.set_header(separator)
+        if row is self.row_keystroke:
+            section = _("Keystrokes")
+        elif isinstance(row, ButtonRow):
+            section = row.section
+        else:
             return
 
-        add_header = row._section != before._section if before is not None else True
-
-        if not add_header:
+        if isinstance(before, ButtonRow) and before.section == section:
             row.set_header(None)
             return
 
-        box = Gtk.Box.new(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        if before is not None:
-            box.set_margin_top(18)
-        else:
-            box.set_margin_top(6)
-
-        markup = f"<b>{row._section}</b>"
-        label = Gtk.Label(label=markup, use_markup=True, xalign=0.0, margin_start=6)
-        label.get_style_context().add_class("dim-label")
-
-        box.add(label)
-        box.add(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
-        row.set_header(box)
-        box.show_all()
-
-    def _listbox_filter_func(self, row: Gtk.ListBoxRow) -> bool:
-        # Filters the list box with the text from the search entry.
-        if self.search_entry.get_text_length() == 0:
-            return True
-
-        if row is not self.row_keystroke:
-            description = row.description.casefold()
-        else:
-            description = self.row_keystroke_label.get_label().casefold()
-        search = self.search_entry.get_text().casefold()
-
-        return all(term in description for term in search.split(" "))
-
-    def _get_button_name_and_description(
-        self, button: RatbagdButton
-    ) -> Tuple[str, str]:
-        # Translators: the {} will be replaced with the button index, e.g.
-        # "Button 1 click".
-        name = _("Button {} click").format(button.index)
-        if button.index in RatbagdButton.BUTTON_DESCRIPTION:
-            description = _(RatbagdButton.BUTTON_DESCRIPTION[button.index])
-        else:
-            description = name
-        return name, description
+        label = Gtk.Label(
+            label=section,
+            xalign=0.0,
+            margin_start=6,
+            margin_top=12 if before is not None else 0,
+            margin_bottom=6,
+        )
+        label.add_css_class("heading")
+        row.set_header(label)
 
     def _grab_seat(self) -> bool:
-        """
-        Grabs the keyboard seat. Returns True on success, False on failure.
-        Gratefully copied from GNOME Control Center's keyboard panel.
-        """
-        window = self.get_window()
-        assert window is not None
-        display = window.get_display()
-        seat: Gdk.Seat = display.get_default_seat()
-        status = seat.grab(
-            window, Gdk.SeatCapabilities.KEYBOARD, False, None, None, None, None
-        )
-        if status != Gdk.GrabStatus.SUCCESS:
+        # Ask the compositor to deliver system shortcuts (Super, Alt+Tab, …)
+        # to us while capturing a macro.
+        root = self.get_root()
+        if root is None:
             return False
-        pointer = seat.get_keyboard()
-        assert pointer is not None
-        self._grab_pointer = pointer
-        self.grab_add()
+        surface = root.get_surface()
+        if not isinstance(surface, Gdk.Toplevel):
+            return False
+        surface.inhibit_system_shortcuts(None)
+        self._shortcuts_inhibited = True
         return True
 
     def _release_grab(self) -> None:
-        # Releases a previously grabbed keyboard seat, if any.
-        if self._grab_pointer is None:
+        if not self._shortcuts_inhibited:
             return
-        self._grab_pointer.get_seat().ungrab()
-        self._grab_pointer = None
-        self.grab_remove()
+        root = self.get_root()
+        if root is not None:
+            surface = root.get_surface()
+            if isinstance(surface, Gdk.Toplevel):
+                surface.restore_system_shortcuts()
+        self._shortcuts_inhibited = False
 
-    def do_key_press_event(self, event: Gdk.Event) -> bool:
-        # Overrides Gtk.Window's standard key press event callback, so we can
-        # capture the pressed buttons in capture mode. If we're not in capture
-        # mode, we trigger the search bar on any key press.
-        if self.stack.get_visible_child_name() != "capture":
-            if self.search_bar.handle_event(event) == Gdk.EVENT_STOP:
-                return Gdk.EVENT_STOP
-            return Gtk.Window.do_key_press_event(self, event)
-        return self._do_key_event(event)
+    def _create_current_macro(self) -> None:
+        if self._current_macro is not None:
+            self._current_macro.disconnect_by_func(self._on_macro_set)
+            self._current_macro.disconnect_by_func(self._on_macro_updated)
 
-    def do_key_release_event(self, event: Gdk.Event) -> bool:
-        # Overrides Gtk.Window's standard key release event callback, so we can
-        # capture the released buttons in capture mode. If we're not in capture
-        # mode, we pass the event on to other widgets in the dialog.
-        if self.stack.get_visible_child_name() != "capture":
-            return Gtk.Window.do_key_release_event(self, event)
-        return self._do_key_event(event)
-
-    def _do_key_event(self, event: Gdk.Event) -> bool:
-        # Normalize tab.
-        if event.keyval == Gdk.KEY_ISO_Left_Tab:
-            event.keyval = Gdk.KEY_Tab
-
-        # HACK: we don't want to use SysRq as a keybinding, but we do want
-        # Al+Print, so we avoid translating Alt+Print to SysRq.
-        if event.keyval == Gdk.KEY_Sys_Req and (
-            event.state & Gdk.ModifierType.MOD1_MASK
+        if self._action_type == RatbagdButton.ActionType.KEY:
+            self._current_macro = RatbagdMacro.from_ratbag(
+                [
+                    (RatbagdButton.Macro.KEY_PRESS, self._mapping),
+                    (RatbagdButton.Macro.KEY_RELEASE, self._mapping),
+                ]
+            )
+        elif self._action_type == RatbagdButton.ActionType.MACRO and isinstance(
+            self._mapping, RatbagdMacro
         ):
-            event.keyval = Gdk.KEY_Print
-
-        if event.type == Gdk.EventType.KEY_PRESS:
-            type = RatbagdButton.Macro.KEY_PRESS
-        elif event.type == Gdk.EventType.KEY_RELEASE:
-            type = RatbagdButton.Macro.KEY_RELEASE
+            self._current_macro = RatbagdMacro.from_ratbag(self._mapping.keys)
         else:
-            raise ValueError("Incorrect event type")
+            self._current_macro = RatbagdMacro()
 
-        # TODO: this needs to be checked for its Wayland support.
-        if not self._XORG_KEYCODE_OFFSET <= event.hardware_keycode <= 255:
+        self._current_macro.connect("macro-set", self._on_macro_set)
+        self._current_macro.connect("notify::keys", self._on_macro_updated)
+        self._on_macro_updated(self._current_macro, None)
+
+    def _on_key_pressed(
+        self,
+        _controller: Gtk.EventControllerKey,
+        keyval: int,
+        keycode: int,
+        state: Gdk.ModifierType,
+    ) -> bool:
+        if self.stack.get_visible_child_name() != "capture":
+            return False
+        return self._do_key_event(keyval, keycode, state, pressed=True)
+
+    def _on_key_released(
+        self,
+        _controller: Gtk.EventControllerKey,
+        keyval: int,
+        keycode: int,
+        state: Gdk.ModifierType,
+    ) -> bool:
+        if self.stack.get_visible_child_name() != "capture":
+            return False
+        return self._do_key_event(keyval, keycode, state, pressed=False)
+
+    def _do_key_event(
+        self, keyval: int, keycode: int, state: Gdk.ModifierType, pressed: bool
+    ) -> bool:
+        # Normalize tab.
+        if keyval == Gdk.KEY_ISO_Left_Tab:
+            keyval = Gdk.KEY_Tab
+
+        if keyval == Gdk.KEY_Sys_Req and (state & Gdk.ModifierType.ALT_MASK):
+            keyval = Gdk.KEY_Print
+
+        if pressed:
+            macro_type = RatbagdButton.Macro.KEY_PRESS
+        else:
+            macro_type = RatbagdButton.Macro.KEY_RELEASE
+
+        if not self._XORG_KEYCODE_OFFSET <= keycode <= 255:
             print("Keycode is not within the valid range.", file=sys.stderr)
         else:
             assert self._current_macro is not None
-            self._current_macro.append(
-                type, event.hardware_keycode - self._XORG_KEYCODE_OFFSET
-            )
-        return Gdk.EVENT_STOP
+            self._current_macro.append(macro_type, keycode - self._XORG_KEYCODE_OFFSET)
+        return True
 
     def _on_macro_updated(
-        self, macro: RatbagdMacro, pspec: Optional[GObject.ParamSpec]
+        self, _macro: RatbagdMacro, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
         current_macro = str(self._current_macro)
         self.label_keystroke.set_label(current_macro)
@@ -350,7 +372,7 @@ class ButtonDialog(Gtk.Dialog):
             and len(macro.keys) == 2
         ):  # single key (press + release events)
             self._action_type = RatbagdButton.ActionType.KEY
-            type_, value = macro.keys[0]
+            _macro_type, value = macro.keys[0]
             self._mapping = value
         else:
             self._action_type = RatbagdButton.ActionType.MACRO
@@ -359,38 +381,42 @@ class ButtonDialog(Gtk.Dialog):
         self._release_grab()
 
     @Gtk.Template.Callback("_on_row_activated")
-    def _on_row_activated(self, _listbox: Gtk.ListBox, row: ButtonRow) -> None:
-        if row == self.row_keystroke:
-            if self._grab_seat() is not True:
-                # TODO: display this somewhere in the UI instead.
-                print("Unable to grab keyboard, can't set keystroke", file=sys.stderr)
-            else:
-                self._create_current_macro()
-                self.stack.set_visible_child_name("capture")
-        else:
-            self._action_type = row._action_type
-            self._mapping = row._value
+    def _on_row_activated(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
+        if row is self.row_keystroke:
+            if not self._grab_seat():
+                print(
+                    "Unable to inhibit system shortcuts; capturing anyway",
+                    file=sys.stderr,
+                )
+            self._create_current_macro()
+            self.stack.set_visible_child_name("capture")
+        elif isinstance(row, ButtonRow):
+            self._action_type = row.action_type
+            self._mapping = row.value
+            self._set_checked_row(row)
 
     @Gtk.Template.Callback("_on_apply_button_clicked")
-    def _on_apply_button_clicked(self, button: Gtk.Button) -> Optional[bool]:
+    def _on_apply_button_clicked(self, _button: Gtk.Button) -> None:
         if self.stack.get_visible_child_name() == "capture":
             assert self._current_macro is not None
             self._current_macro.accept()
-        return Gdk.EVENT_PROPAGATE
 
-    @Gtk.Template.Callback("_on_primary_mode_toggled")
-    def _on_primary_mode_toggled(self, toggle: Gtk.RadioButton) -> None:
-        if not toggle.get_active():
-            return
+        self.emit("response", Gtk.ResponseType.APPLY)
+
+    @Gtk.Template.Callback("_on_handedness_changed")
+    def _on_handedness_changed(
+        self, toggles: Adw.ToggleGroup, _pspec: GObject.ParamSpec
+    ) -> None:
         self._action_type = RatbagdButton.ActionType.BUTTON
-        if toggle is self.radio_left_handed:
+        if toggles.get_active_name() == "left":
             self._mapping = ButtonDialog.LEFT_HANDED_MODE
-        elif toggle is self.radio_right_handed:
+        else:
             self._mapping = ButtonDialog.RIGHT_HANDED_MODE
 
     @GObject.Property
     def action_type(self) -> RatbagdButton.ActionType:
-        """The action type as last set in the dialog, one of RatbagdButton.ActionType.*."""
+        """The action type as last set in the dialog, one of
+        RatbagdButton.ActionType.*."""
         return self._action_type
 
     @GObject.Property

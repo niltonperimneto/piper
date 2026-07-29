@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.mypy_cache/
+.env
+.venv
+env/
+venv/
+dist/
+
+# Meson / Ninja
+build/
+_build/
+builddir/
+.ninja_log
+.ninja_deps
+
+# Piper specific
+piper.gresource
+*.mo
+*.pot
+
+# IDEs
+.vscode/
+.idea/
+*.swp

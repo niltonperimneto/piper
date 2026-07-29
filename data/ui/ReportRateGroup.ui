@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.22"/>
+  <requires lib="libadwaita" version="1.9"/>
+  <template class="ReportRateGroup" parent="AdwPreferencesGroup">
+    <property name="title" translatable="yes">Polling Rate</property>
+    <property name="description" translatable="yes">How often the device reports movement, in Hz</property>
+    <child>
+      <object class="AdwToggleGroup" id="report_rate_toggles">
+        <property name="halign">start</property>
+        <style>
+          <class name="round"/>
+        </style>
+      </object>
+    </child>
+  </template>
+</interface>

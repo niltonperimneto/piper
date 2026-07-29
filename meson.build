@@ -1,7 +1,7 @@
 project('piper',
     version: '0.8',
     license: 'GPL-2.0-or-later',
-    meson_version: '>= 0.51.0')
+    meson_version: '>= 0.59.0')
 # The tag date of the project_version(), update when the version bumps.
 version_date='2024-09-24'
 
@@ -10,6 +10,18 @@ version_date='2024-09-24'
 # latest released ratbagd version whenever a piper release is made.
 ratbagd_api_version = 2
 
+# Minimum toolkit versions required at runtime, and the single source of truth
+# for them: the .ui files declare the same numbers and tests/check-ui-files.py
+# asserts they agree.
+#
+# libadwaita 1.9 is needed for the reduced-motion handling the device stage
+# relies on, and it in turn requires GTK 4.22, which is where the
+# gtk-interface-reduced-motion setting and the prefers-reduced-motion CSS media
+# query landed. Both ship in GNOME 50.
+gtk_major_version = 4
+gtk_minor_version = 22
+adw_major_version = 1
+adw_minor_version = 9
 
 # Options
 enable_runtime_dependency_checks = get_option('runtime-dependency-checks')
@@ -53,14 +65,14 @@ if enable_runtime_dependency_checks
     ]
 
     dependency('pygobject-3.0', required: true)
+    dependency('gtk4', version: '>= @0@.@1@'.format(gtk_major_version, gtk_minor_version),
+               required: true)
+    dependency('libadwaita-1', version: '>= @0@.@1@'.format(adw_major_version, adw_minor_version),
+               required: true)
 else
     # external python modules that are required for building piper
     python_modules = ['lxml']
 endif
-
-# Gtk version required
-gtk_major_version = 3
-gtk_minor_version = 22
 
 prefix = get_option('prefix')
 datadir = join_paths(prefix, get_option('datadir'))
@@ -84,10 +96,13 @@ install_subdir('piper',
                exclude_directories: '__pycache__')
 
 config_piper = configuration_data()
+config_piper.set('version', meson.project_version())
 config_piper.set('pkgdatadir', pkgdatadir)
 config_piper.set('localedir', localedir)
 config_piper.set('gtk_major_version', gtk_major_version)
 config_piper.set('gtk_minor_version', gtk_minor_version)
+config_piper.set('adw_major_version', adw_major_version)
+config_piper.set('adw_minor_version', adw_minor_version)
 config_piper.set('RATBAGD_API_VERSION', ratbagd_api_version)
 config_piper.set('devel', '')
 
@@ -108,14 +123,10 @@ configure_file(input: 'piper.in',
                output: 'piper.devel',
                configuration: config_piper_devel)
 
-if meson.version().version_compare('>=0.59.0')
-    gnome.post_install(
-        gtk_update_icon_cache: true,
-        update_desktop_database: true
-    )
-else
-    meson.add_install_script('meson_install.sh')
-endif
+gnome.post_install(
+    gtk_update_icon_cache: true,
+    update_desktop_database: true
+)
 
 env_test = environment()
 # See: https://github.com/mesonbuild/meson/issues/3306.
@@ -133,6 +144,12 @@ test(
   'svg-lookup-check',
   find_program('tests/svg-lookup-ini-test.py'),
   args : [svg_mapping, join_paths(meson.current_source_dir(), 'data/svgs/')],
+)
+
+test(
+  'check-ui-files',
+  find_program('tests/check-ui-files.py'),
+  args : [meson.current_source_dir()],
 )
 
 test(

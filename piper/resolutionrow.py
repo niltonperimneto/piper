@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+from gettext import gettext as _
 from typing import Optional
 
 import gi
@@ -7,231 +8,134 @@ import gi
 from .ratbagd import RatbagdResolution
 from .util.gobject import connect_signal_with_weak_ref
 
-gi.require_version("Gtk", "3.0")
-from gi.repository import GObject, Gdk, Gtk  # noqa
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import GObject, Gtk, Adw  # noqa
 
 
-class _DPIEntry(Gtk.Entry, Gtk.Editable):
-    """
-    A subclass of Gtk.Entry with an overridden method for input validation.
-
-    This class addresses a specific bug in the handling of parameters in pygobject when
-    using signals. For Gtk.Entry, the 'position' parameter is incorrect when handling
-    the 'insert-text' signal, causing an assertion warning to be logged. By using this
-    subclass, we can override the 'insert-text' logic to correctly handle the position
-    parameter and avoid the warning.
-
-    Inheriting from Gtk.Editable in addition to Gtk.Entry ensures that the overridden
-    method applies only to instances of this class, rather than affecting all
-    Gtk.Entry objects in the application.
-    """
-
-    __gtype_name__ = "DPIEntry"
-
-    def do_insert_text(self, new_text: str, new_text_length: int, position: int) -> int:
-        """Overrides the default Gtk.Editable insert-text handler to validate numerical
-        input."""
-        if not new_text.isdigit():
-            self.stop_emission("insert-text")
-            return position
-
-        self.get_buffer().insert_text(position, new_text, new_text_length)
-        return position + new_text_length
-
-
-@Gtk.Template(resource_path="/org/freedesktop/Piper/ui/ResolutionRow.ui")
-class ResolutionRow(Gtk.ListBoxRow):
-    """A Gtk.ListBoxRow subclass containing the widgets to configure a
-    resolution."""
+class ResolutionRow(Adw.ActionRow):
+    """An Adw.ActionRow to configure a single resolution: a spin button for
+    the DPI value, a button to make it the active resolution and a button to
+    remove it from the profile."""
 
     __gtype_name__ = "ResolutionRow"
 
-    active_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
-    active_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
-    disable_button: Gtk.Button = Gtk.Template.Child()  # type: ignore
-    dpi_label: Gtk.Label = Gtk.Template.Child()  # type: ignore
-    dpi_entry: _DPIEntry = Gtk.Template.Child()  # type: ignore
-    revealer: Gtk.Revealer = Gtk.Template.Child()  # type: ignore
-    scale: Gtk.Scale = Gtk.Template.Child()  # type: ignore
+    def __init__(self, resolution: RatbagdResolution, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
 
-    CAP_SEPARATE_XY_RESOLUTION = False
-    CAP_DISABLE = False
-
-    def __init__(
-        self, resolution: RatbagdResolution, resolutions_page, *args, **kwargs
-    ) -> None:
-        Gtk.ListBoxRow.__init__(self, *args, **kwargs)
-
-        self.resolutions_page = resolutions_page
         self._resolution = resolution
         self.resolutions = resolution.resolutions
-        self._scale_handler = self.scale.connect(
-            "value-changed", self._on_scale_value_changed
+        self._cap_separate_xy = (
+            RatbagdResolution.CAP_SEPARATE_XY_RESOLUTION in resolution.capabilities
         )
-        self._disabled_button_handler = self.disable_button.connect(
-            "toggled", self._on_disable_button_toggled
-        )
+        self._cap_disable = RatbagdResolution.CAP_DISABLE in resolution.capabilities
 
-        self._active_handler = connect_signal_with_weak_ref(
+        self.set_title(_("DPI {}").format(resolution.index + 1))
+        # The row shares a narrow column with a spin button and two buttons, so
+        # without this Pango hyphenates the title down two lines ("D-/PI 1").
+        self.set_title_lines(1)
+        self.set_activatable(False)
+
+        self._active_icon = Gtk.Image(
+            icon_name="object-select-symbolic",
+            tooltip_text=_("This is the active resolution"),
+        )
+        self.add_prefix(self._active_icon)
+
+        adjustment = Gtk.Adjustment(
+            value=resolution.resolution[0],
+            lower=self.resolutions[0],
+            upper=self.resolutions[-1],
+            step_increment=50,
+            page_increment=100,
+        )
+        self.spin_button = Gtk.SpinButton(
+            adjustment=adjustment,
+            digits=0,
+            snap_to_ticks=True,
+            valign=Gtk.Align.CENTER,
+            # Five digits covers every resolution ratbagd reports; a sixth only
+            # took width away from the title.
+            width_chars=5,
+        )
+        self.spin_button.add_css_class("numeric")
+        self.add_suffix(self.spin_button)
+        adjustment.connect("value-changed", self._on_value_changed)
+
+        self._active_button = Gtk.Button(
+            icon_name="emblem-ok-symbolic",
+            valign=Gtk.Align.CENTER,
+            tooltip_text=_("Set as the active resolution"),
+        )
+        self._active_button.add_css_class("flat")
+        self._active_button.connect("clicked", self._on_active_button_clicked)
+        self.add_suffix(self._active_button)
+
+        self._delete_button = Gtk.Button(
+            icon_name="user-trash-symbolic",
+            valign=Gtk.Align.CENTER,
+            tooltip_text=_("Remove this resolution from the profile"),
+        )
+        self._delete_button.add_css_class("flat")
+        self._delete_button.connect("clicked", self._on_delete_button_clicked)
+        self.add_suffix(self._delete_button)
+
+        connect_signal_with_weak_ref(
             self, resolution, "notify::is-active", self._on_status_changed
         )
-        self._disabled_handler = connect_signal_with_weak_ref(
+        connect_signal_with_weak_ref(
             self, resolution, "notify::is-disabled", self._on_status_changed
         )
         connect_signal_with_weak_ref(
-            self, resolution, "notify::resolution", self._on_profile_resolution_changed
+            self, resolution, "notify::resolution", self._on_resolution_changed
         )
 
-        # Get resolution capabilities and update internal values.
-        if RatbagdResolution.CAP_SEPARATE_XY_RESOLUTION in resolution.capabilities:
-            self.CAP_SEPARATE_XY_RESOLUTION = True
-        if RatbagdResolution.CAP_DISABLE in resolution.capabilities:
-            self.CAP_DISABLE = True
+        self._on_status_changed(resolution, None)
 
-        # Set initial values for the UI.
-        res = resolution.resolution[0]
-        minres = resolution.resolutions[0]
-        maxres = resolution.resolutions[-1]
-        res_num_chars = len(str(maxres))
+    @property
+    def resolution(self) -> RatbagdResolution:
+        return self._resolution
 
-        # Set the max width and length for the DPI text boxes, based on the max res value.
-        self.dpi_entry.set_width_chars(res_num_chars)
-        self.dpi_entry.set_max_length(res_num_chars)
+    def _on_value_changed(self, adjustment: Gtk.Adjustment) -> None:
+        value = adjustment.get_value()
 
-        with self.scale.handler_block(self._scale_handler):
-            self.scale.props.adjustment.configure(res, minres, maxres, 50, 50, 0)
-            self.scale.set_value(res)
-        if resolution.is_disabled:
-            with self.disable_button.handler_block(self._disabled_button_handler):
-                self.disable_button.set_active(True)
-        self._on_status_changed(resolution, _pspec=None)
+        # Snap to the nearest resolution supported by the device.
+        closest = min(self.resolutions, key=lambda supported: abs(supported - value))
+        if abs(closest - value) > 0.1:
+            adjustment.set_value(closest)
+            return
 
-    @Gtk.Template.Callback("_on_change_value")
-    def _on_change_value(
-        self, scale: Gtk.Scale, scroll: Gtk.ScrollType, value: float
-    ) -> bool:
-        # Cursor-controlled slider may get out of the GtkAdjustment's range.
-        value = min(max(self.resolutions[0], value), self.resolutions[-1])
+        res = int(closest)
+        if res != self._resolution.resolution[0]:
+            self._resolution.resolution = (
+                (res, res) if self._cap_separate_xy else (res,)
+            )
 
-        # Find the nearest permitted value to our Gtk.Scale value.
-        lo = max(r for r in self.resolutions if r <= value)
-        hi = min(r for r in self.resolutions if r >= value)
+        # Match the spin button step to the gap to the next supported value.
+        index = self.resolutions.index(res)
+        if index < len(self.resolutions) - 1:
+            adjustment.set_step_increment(self.resolutions[index + 1] - res)
 
-        value = lo if value - lo < hi - value else hi
-
-        scale.set_value(value)
-        self.dpi_entry.set_text(str(value))
-
-        # libratbag provides a fake-exponential range with the deltas
-        # increasing as the resolution goes up. Make sure we set our
-        # steps to the next available value.
-        idx = self.resolutions.index(value)
-        if idx < len(self.resolutions) - 1:
-            delta = self.resolutions[idx + 1] - self.resolutions[idx]
-            scale.props.adjustment.set_step_increment(delta)
-            scale.props.adjustment.set_page_increment(delta)
-
-        return True
-
-    def _on_disable_button_toggled(self, togglebutton: Gtk.Button) -> None:
-        # The disable button has been toggled, update RatbagdResolution.
-        self._resolution.set_disabled(togglebutton.get_active())
-
-        # Update UI
-        self._on_status_changed(self._resolution, _pspec=None)
-
-    @Gtk.Template.Callback("_on_active_button_clicked")
-    def _on_active_button_clicked(self, _togglebutton: Gtk.Button) -> None:
-        # The set active button has been clicked, update RatbagdResolution.
-        self._resolution.set_active()
-
-    @Gtk.Template.Callback("_on_scroll_event")
-    def _on_scroll_event(self, widget: Gtk.Widget, _event: Gdk.EventScroll) -> bool:
-        # Prevent a scroll in the list to get caught by the scale.
-        GObject.signal_stop_emission_by_name(widget, "scroll-event")
-        return False
-
-    def _on_scale_value_changed(self, scale: Gtk.Scale) -> None:
-        # The scale has been moved, update RatbagdResolution's resolution.
-        res = int(scale.get_value())
-        self._on_dpi_values_changed(res=res)
+    def _on_resolution_changed(
+        self, resolution: RatbagdResolution, _pspec: GObject.ParamSpec
+    ) -> None:
+        value = resolution.resolution[0]
+        if self.spin_button.get_value() != value:
+            self.spin_button.set_value(value)
 
     def _on_status_changed(
         self, resolution: RatbagdResolution, _pspec: Optional[GObject.ParamSpec]
     ) -> None:
-        # The resolution's status changed, update UI.
-        self._on_dpi_values_changed()
-        if resolution.is_active:
-            self.active_label.set_visible(True)
-            self.active_button.set_sensitive(False)
-            self.disable_button.set_sensitive(False)
-        else:
-            self.active_label.set_visible(False)
-            self.active_button.set_sensitive(True)
-            if self.CAP_DISABLE:
-                with self.disable_button.handler_block(self._disabled_button_handler):
-                    self.disable_button.set_sensitive(not resolution.is_default)
-                    if resolution.is_disabled:
-                        self.disable_button.set_active(True)
-                        self.active_button.set_sensitive(False)
-                        self.dpi_label.set_sensitive(False)
-                        self.dpi_entry.set_sensitive(False)
-                        self.scale.set_sensitive(False)
-                    else:
-                        self.disable_button.set_active(False)
-                        self.dpi_label.set_sensitive(True)
-                        self.dpi_entry.set_sensitive(True)
-                        self.scale.set_sensitive(True)
+        is_active = resolution.is_active
 
-    def toggle_revealer(self) -> None:
-        # Toggles the revealer to show or hide the configuration widgets.
-        reveal = not self.revealer.get_reveal_child()
-        self.revealer.set_reveal_child(reveal)
-        if reveal:
-            self.dpi_entry.grab_focus()
+        self._active_icon.set_visible(is_active)
+        self._active_button.set_visible(not is_active)
 
-    def _on_dpi_values_changed(self, res: Optional[int] = None) -> None:
-        # Freeze the notify::resolution signal from firing and
-        # update DPI text box and resolution values.
-        if res is None:
-            res = self._resolution.resolution[0]
-        new_res = (res, res) if self.CAP_SEPARATE_XY_RESOLUTION else (res,)
-        self.dpi_entry.set_text(str(res))
+        can_delete = self._cap_disable and not is_active and not resolution.is_default
+        self._delete_button.set_sensitive(can_delete)
 
-        # Only update new resolution if changed
-        if new_res != self._resolution.resolution:
-            self._resolution.resolution = new_res
+    def _on_active_button_clicked(self, _button: Gtk.Button) -> None:
+        self._resolution.set_active()
 
-    @Gtk.Template.Callback("_on_dpi_entry_activate")
-    def _on_dpi_entry_activate(self, entry: Gtk.Entry) -> None:
-        # The DPI entry has been changed, update the scale and RatbagdResolution's resolution.
-        try:
-            res = int(entry.get_text())
-            # Get the resolution closest to what has been entered
-            closest_res = min(self.resolutions, key=lambda x: abs(x - res))
-            entry.set_text(str(closest_res))
-            self._on_dpi_values_changed(res=closest_res)
-
-            with self.scale.handler_block(self._scale_handler):
-                self.scale.set_value(res)
-        except ValueError:
-            # If the input is not a valid integer, reset to the current value.
-            entry.set_text(str(self._resolution.resolution[0]))
-
-    @Gtk.Template.Callback("_on_dpi_entry_focus_in")
-    def _on_dpi_entry_focus_in(self, _entry: Gtk.Entry, _event_focus: Gdk.EventFocus):
-        if not self.revealer.get_reveal_child():
-            self.resolutions_page.on_row_activated(None, self)
-
-    @Gtk.Template.Callback("_on_dpi_entry_focus_out")
-    def _on_dpi_entry_focus_out(self, entry: Gtk.Entry, _event_focus: Gdk.EventFocus):
-        # Apply the DPI value on focus out
-        self._on_dpi_entry_activate(entry)
-
-    def _on_profile_resolution_changed(
-        self, resolution: RatbagdResolution, _pspec: GObject.ParamSpec
-    ) -> None:
-        with self.scale.handler_block(self._scale_handler):
-            res = resolution.resolution[0]
-            self.scale.set_value(res)
-            self.dpi_entry.set_text(str(res))
+    def _on_delete_button_clicked(self, _button: Gtk.Button) -> None:
+        self._resolution.set_disabled(True)
